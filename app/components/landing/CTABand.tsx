@@ -1,68 +1,101 @@
-'use client';
+"use client";
 
-import React from 'react';
-import { ArrowRight, Sparkles } from 'lucide-react';
-import { SignInButton } from '@clerk/nextjs';
-import { TranslatedText } from '@/app/components/TranslatedText';
+import React from "react";
+import { Smartphone, Stethoscope } from "lucide-react";
+import { TranslatedText } from "@/app/components/TranslatedText";
+import GradientBackground from "@/components/ui/gradient-backgrounds";
+import { GooglePlayBadge } from "@/components/ui/google-play-badge";
 
-export default function CTABand({ isAuthenticated }: { isAuthenticated: boolean }) {
+export default function CTABand({
+  isAuthenticated: _isAuthenticated,
+}: {
+  isAuthenticated: boolean;
+}) {
   return (
-    <section className="py-20 bg-white relative overflow-hidden">
-      <div className="max-w-7xl mx-auto px-6 relative z-10">
-        <div 
-          className="rounded-3xl p-8 md:p-16 text-center relative overflow-hidden group shadow-primary"
-          style={{
-            background: 'linear-gradient(135deg, var(--forest-900) 0%, var(--forest-700) 100%)',
-          }}
-        >
-          {/* Animated decorative shader backgrounds */}
-          <div className="absolute inset-0 bg-gradient-to-r from-forest-500/10 via-transparent to-forest-500/10 opacity-60 group-hover:scale-105 smooth-transition pointer-events-none" />
-          <div className="absolute -top-24 -left-24 w-64 h-64 bg-forest-600/20 rounded-full blur-[80px] pointer-events-none" />
-          <div className="absolute -bottom-24 -right-24 w-64 h-64 bg-forest-500/20 rounded-full blur-[80px] pointer-events-none" />
+    <section className="py-20 sm:py-24 bg-[#f2faf5] relative overflow-hidden">
+      <div className="max-w-[1360px] mx-auto px-6 md:px-12 relative z-10">
+        <div className="rounded-[2rem] border border-sage-200/90 bg-white px-6 py-12 sm:px-10 md:px-12 md:py-16 relative overflow-hidden group shadow-[0_1px_2px_rgba(10,46,26,0.04),0_20px_50px_-20px_rgba(16,185,129,0.22)]">
+          {/* Hero-matching radial gradient background */}
+          <GradientBackground />
+          <div className="absolute inset-x-0 top-0 h-20 bg-gradient-to-b from-white/40 to-transparent pointer-events-none" />
+          <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white/25 to-transparent pointer-events-none" />
 
-          <div className="relative z-10 max-w-2xl mx-auto flex flex-col items-center">
-            <span className="pill-badge mb-6 inline-block bg-[#e8f3ec] text-[#16522e] border-none">
-              <Sparkles className="w-3.5 h-3.5 shrink-0" />
-              <TranslatedText>JOIN THE COHORT</TranslatedText>
-            </span>
-            <TranslatedText
-              as="h1"
-              className="headline-lg text-white mb-4 leading-tight font-bold"
-              style={{ fontFamily: 'var(--font-display)' }}
-            >
-              Restore Your System Equilibrium Today
-            </TranslatedText>
-            <p className="body-md text-sage-200/90 mb-10 max-w-md">
-              <TranslatedText>Experience seamless booking, digital wellness history, and practitioner-managed progress charts under one cohesive system.</TranslatedText>
-            </p>
-
-            {isAuthenticated ? (
-              <a 
-                href="/dashboard"
-                className="btn-primary bg-white text-forest-900 border-white hover:bg-sage-100 py-3.5 px-8 rounded-full font-black text-sm flex items-center gap-2 smooth-transition shadow-lg"
-              >
-                <span>Go to Dashboard</span>
-                <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-1" />
-              </a>
-            ) : (
-              <div className="flex flex-col sm:flex-row items-center gap-4">
-                <SignInButton mode="redirect">
-                  <button
-                    className="btn-primary bg-white text-forest-900 border-white hover:bg-sage-100 py-3.5 px-8 rounded-full font-black text-sm flex items-center gap-2 smooth-transition shadow-lg"
-                  >
-                    <span>Get Started Free</span>
-                    <ArrowRight className="w-4 h-4 shrink-0 transition-transform group-hover:translate-x-1" />
-                  </button>
-                </SignInButton>
-                <SignInButton mode="redirect">
-                  <button
-                    className="text-white hover:text-sage-200 text-sm font-bold smooth-transition py-2 px-4"
-                  >
-                    <span>Consultation Pricing</span>
-                  </button>
-                </SignInButton>
+          <div className="relative z-10 grid grid-cols-2 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-8 items-center">
+            {/* Left: Patient App Mockup */}
+            <div className="col-span-1 lg:col-span-3 order-2 lg:order-1 flex flex-col items-center">
+              <div className="relative w-full max-w-[190px] sm:max-w-[220px] lg:max-w-[240px] transition-transform duration-500 group-hover:-translate-y-3">
+                <div
+                  className="absolute inset-4 rounded-full bg-forest-500/15 blur-2xl pointer-events-none"
+                  aria-hidden="true"
+                />
+                <img
+                  src="/aurasutra-patient-app-mockup.svg"
+                  alt="AuraSutra Patient App mockup"
+                  className="relative w-full h-auto -rotate-6 drop-shadow-[0_22px_35px_rgba(10,46,26,0.22)]"
+                />
               </div>
-            )}
+              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-sage-200/90 bg-white/85 px-3.5 py-1 text-[11px] font-semibold text-forest-800 backdrop-blur-sm shadow-xs">
+                <Smartphone className="w-3.5 h-3.5 text-forest-600" />
+                <TranslatedText>Patient App</TranslatedText>
+              </span>
+            </div>
+
+            {/* Center: CTA Content */}
+            <div className="col-span-2 lg:col-span-6 order-1 lg:order-2 flex flex-col items-center text-center px-2 sm:px-4">
+              <span className="pill-badge mb-5 inline-block border border-sage-200 bg-white/80 backdrop-blur-sm text-forest-700 text-xs font-bold tracking-wider">
+                <TranslatedText>SYNCED CARE ECOSYSTEM</TranslatedText>
+              </span>
+
+              <TranslatedText
+                as="h2"
+                className="text-4xl sm:text-5xl lg:text-[3.1rem] text-forest-900 mb-4 leading-[1.12] tracking-[-0.02em] font-bold"
+                style={{ fontFamily: "var(--font-body)" }}
+              >
+                Connected Care for Patients &amp; Doctors
+              </TranslatedText>
+
+              <p className="text-[17px] text-forest-700/85 mb-8 max-w-xl leading-relaxed">
+                <TranslatedText>
+                  AI symptom triage, live OPD queue tracking, digital
+                  prescriptions, and adherence charts, seamlessly synced between
+                  your clinic and patient app.
+                </TranslatedText>
+              </p>
+
+              <div className="flex flex-wrap items-center justify-center gap-5 sm:gap-6">
+                <div className="flex flex-col items-center gap-2">
+                  <span className="text-[13px] font-extrabold uppercase tracking-wider text-forest-900">
+                    <TranslatedText>For Patient</TranslatedText>
+                  </span>
+                  <GooglePlayBadge />
+                </div>
+                <div className="flex flex-col items-center gap-2">
+                  <span className="text-[13px] font-extrabold uppercase tracking-wider text-forest-900">
+                    <TranslatedText>For Doctor</TranslatedText>
+                  </span>
+                  <GooglePlayBadge />
+                </div>
+              </div>
+            </div>
+
+            {/* Right: Doctor App Mockup */}
+            <div className="col-span-1 lg:col-span-3 order-3 flex flex-col items-center">
+              <div className="relative w-full max-w-[190px] sm:max-w-[220px] lg:max-w-[240px] transition-transform duration-500 group-hover:-translate-y-3">
+                <div
+                  className="absolute inset-4 rounded-full bg-forest-500/15 blur-2xl pointer-events-none"
+                  aria-hidden="true"
+                />
+                <img
+                  src="/aurasutra-doctor-app-mockup.svg"
+                  alt="AuraSutra Doctor App mockup"
+                  className="relative w-full h-auto rotate-6 drop-shadow-[0_22px_35px_rgba(10,46,26,0.22)]"
+                />
+              </div>
+              <span className="mt-3 inline-flex items-center gap-1.5 rounded-full border border-sage-200/90 bg-white/85 px-3.5 py-1 text-[11px] font-semibold text-forest-800 backdrop-blur-sm shadow-xs">
+                <Stethoscope className="w-3.5 h-3.5 text-forest-600" />
+                <TranslatedText>Doctor App</TranslatedText>
+              </span>
+            </div>
           </div>
         </div>
       </div>

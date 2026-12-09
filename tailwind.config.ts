@@ -94,9 +94,25 @@ const config: Config = {
                 },
             },
             fontFamily: {
-                display: ['"DM Serif Display"', 'Georgia', 'serif'],
-                sans:    ['"DM Sans"', '"Noto Sans Devanagari"', 'system-ui', 'sans-serif'],
-                hindi:   ['"Noto Sans Devanagari"', 'sans-serif'],
+        display: ['"DM Sans"', 'system-ui', 'sans-serif'],
+        sans:    ['"DM Sans"', 'system-ui', 'sans-serif'],
+        hindi:   ['"DM Sans"', 'system-ui', 'sans-serif'],
+            },
+            fontWeight: {
+                medium: '500',
+                semibold: '500',
+                bold: '500',
+                extrabold: '500',
+                black: '500',
+            },
+            fontSize: {
+                'display-lg': ['3rem', { lineHeight: '1.2', letterSpacing: '-0.01em', fontWeight: '500' }],
+                'headline-lg': ['2.25rem', { lineHeight: '1.25', letterSpacing: '-0.01em', fontWeight: '500' }],
+                'headline-md': ['1.5rem', { lineHeight: '1.3', letterSpacing: '-0.005em', fontWeight: '500' }],
+                'title-lg': ['1.25rem', { lineHeight: '1.35', fontWeight: '500' }],
+                'body-lg': ['1rem', { lineHeight: '1.6', fontWeight: '400' }],
+                'body-md': ['0.875rem', { lineHeight: '1.55', fontWeight: '400' }],
+                'label-md': ['0.75rem', { lineHeight: '1.4', fontWeight: '500' }],
             },
             borderRadius: {
                 lg:  '1.25rem',

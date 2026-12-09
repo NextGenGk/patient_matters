@@ -17,16 +17,10 @@ import { useNameTransliteration } from '@/app/hooks/useNameTransliteration';
 // Custom Landing components
 import LandingNavbar from '@/app/components/landing/LandingNavbar';
 import HeroSection from '@/app/components/landing/HeroSection';
-import MarqueeTicker from '@/app/components/landing/MarqueeTicker';
 import AIResultsPanel from '@/app/components/landing/AIResultsPanel';
-import StatsCounter from '@/app/components/landing/StatsCounter';
-import SpecialtiesGrid from '@/app/components/landing/SpecialtiesGrid';
-import FeaturedDoctors from '@/app/components/landing/FeaturedDoctors';
-import HowItWorks from '@/app/components/landing/HowItWorks';
 import FeaturesGrid from '@/app/components/landing/FeaturesGrid';
+import SyncedCareSection from '@/app/components/landing/SyncedCareSection';
 import ComparisonTable from '@/app/components/landing/ComparisonTable';
-import TestimonialsCarousel from '@/app/components/landing/TestimonialsCarousel';
-import MissionSection from '@/app/components/landing/MissionSection';
 import FAQAccordion from '@/app/components/landing/FAQAccordion';
 import CTABand from '@/app/components/landing/CTABand';
 
@@ -36,6 +30,8 @@ interface DoctorRecommendation {
   experience: number;
   fee: number;
   location: string;
+  clinicLocation?: { latitude: number; longitude: number; label: string } | null;
+  clinicAddress?: string | null;
   // AURASUTRA-REVIEWS:ai_search_real_rating
   // Was `rating: number` (a fresh 4.5-5.0 random per request). The API now
   // sends the real trigger-maintained aggregate, null until reviewed.
@@ -55,6 +51,7 @@ function LandingOrchestrator() {
   const { translate } = useLanguage();
   const { transliterateName } = useNameTransliteration();
   const [symptoms, setSymptoms] = useState('');
+  const [location, setLocation] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [doctors, setDoctors] = useState<DoctorWithTranslation[]>([]);
   const { isSignedIn: isAuthenticated, isLoaded } = useAuth();
@@ -98,15 +95,16 @@ function LandingOrchestrator() {
     }
   }, [isAuthenticated, isLoading, forceSearch, router]);
 
-  const handleAISearch = async (query = symptoms) => {
+  const handleAISearch = async (query = symptoms, loc = location) => {
     const searchQuery = query.trim();
-    if (!searchQuery) return;
+    const searchLocation = loc.trim();
+    if (!searchQuery && !searchLocation) return;
     setIsSearching(true);
     try {
       const response = await fetch('/api/ai-doctor-search', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ symptoms: searchQuery }),
+        body: JSON.stringify({ symptoms: searchQuery, location: searchLocation }),
       });
       const data = await response.json();
       if (data.success && data.doctors?.length > 0) {
@@ -126,6 +124,9 @@ function LandingOrchestrator() {
         } catch {
           setDoctors(visibleDoctors);
         }
+        setTimeout(() => {
+          document.getElementById('ai-results')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }, 120);
       } else if (data.success && data.doctors?.length === 0) {
         translate('No doctors found. Please try describing your symptoms in more detail.').then(msg => alert(msg));
       } else if (data.error) {
@@ -151,15 +152,14 @@ function LandingOrchestrator() {
       <HeroSection 
         symptoms={symptoms}
         setSymptoms={setSymptoms}
+        location={location}
+        setLocation={setLocation}
         isSearching={isSearching}
         isRecording={isRecording}
         isSupported={isSupported}
         handleVoiceToggle={handleVoiceToggle}
         handleAISearch={handleAISearch}
       />
-
-      {/* 3. Marquee Keyword Ticker */}
-      <MarqueeTicker />
 
       {/* 4. AI Results Panel (conditionally loaded below hero) */}
       <AIResultsPanel 
@@ -169,29 +169,14 @@ function LandingOrchestrator() {
         isAuthenticated={isAuthenticated ?? false}
       />
 
-      {/* 5. Animated Stats Counter */}
-      <StatsCounter />
-
-      {/* 6. Specialties Grid */}
-      <SpecialtiesGrid />
-
-      {/* 7. How It Works Pathway */}
-      <HowItWorks />
-
-      {/* 8. Verified Doctors Catalog (Filtered by City & Clinic Size) */}
-      <FeaturedDoctors isAuthenticated={isAuthenticated ?? false} />
-
       {/* 9. Core Tech Capabilities Comparison Grid */}
       <FeaturesGrid />
 
+      {/* 9b. Synced Care Hub Section */}
+      <SyncedCareSection />
+
       {/* 10. Competitor Analysis Feature Matrix */}
       <ComparisonTable />
-
-      {/* 11. Patient Testimonials Swiper */}
-      <TestimonialsCarousel />
-
-      {/* 12. Corporate Brand Story & Mission */}
-      <MissionSection />
 
       {/* 13. FAQ Interactive Accordion */}
       <FAQAccordion />

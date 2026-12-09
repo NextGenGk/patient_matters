@@ -1,4 +1,4 @@
-@import url("https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Noto+Sans+Devanagari:wght@100..900&display=swap");
+@import url("https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap");
 @import "tw-animate-css";
 @import "shadcn/tailwind.css";
 
@@ -9,7 +9,7 @@
 /* ═══════════════════════════════════════════════════════════
    AURASUTRA — MEDICAL DESIGN SYSTEM
    3-Color Palette  |  70% Deep Forest · 20% Pale Sage · 10% White Accent
-   Fonts: DM Serif Display (headings) · DM Sans (body)
+   Fonts: DM Sans (single typeface for the entire site)
    ═══════════════════════════════════════════════════════════ */
 
 @layer base {
@@ -58,9 +58,9 @@
     --status-info:    var(--forest-600);
 
     /* ── TYPOGRAPHY ── */
-    --font-display: 'DM Serif Display', Georgia, serif;
-    --font-body:    'DM Sans', 'Noto Sans Devanagari', 'Noto Sans', system-ui, sans-serif;
-    --font-hindi:   'Noto Sans Devanagari', 'DM Sans', system-ui, sans-serif;
+    --font-display: 'DM Sans', system-ui, sans-serif;
+    --font-body:    'DM Sans', system-ui, sans-serif;
+    --font-hindi:   'DM Sans', system-ui, sans-serif;
 
     /* ── SPACING / RADIUS ── */
     --radius-sm:   0.5rem;
@@ -128,7 +128,7 @@
     --sidebar-ring: oklch(0.708 0 0);
   }
   .theme {
-    --font-heading: var(--font-sans);
+    --font-heading: var(--font-display);
     --font-sans: var(--font-sans);
   }
   .dark {
@@ -198,19 +198,35 @@ html { scroll-behavior: smooth !important; }
   }
 
   h1, h2, h3, h4, h5, h6 {
-    font-family: var(--font-display);
+    font-family: var(--font-body);
     color: var(--on-surface);
-    line-height: 1.15;
-    letter-spacing: -0.01em;
+  }
+  h1 { font-size: clamp(2.25rem, 4.5vw, 3.5rem); font-weight: 500; line-height: 1.12; letter-spacing: -0.025em; }
+  h2 { font-size: clamp(1.75rem, 3vw, 2.5rem);   font-weight: 500; line-height: 1.18; letter-spacing: -0.02em; }
+  h3 { font-size: clamp(1.25rem, 2vw, 1.5rem);   font-weight: 500; line-height: 1.28; letter-spacing: -0.015em; }
+  h4 { font-size: 1.125rem; font-weight: 500; line-height: 1.35; letter-spacing: -0.01em; }
+  h5 { font-size: 1rem;     font-weight: 500; line-height: 1.4; }
+  h6 { font-size: 0.875rem; font-weight: 500; line-height: 1.45; }
+
+  p {
+    font-family: var(--font-body);
+    font-size: 1rem;
+    line-height: 1.65;
   }
 
-  p, span, label, input, select, textarea, button {
+  small {
+    font-family: var(--font-body);
+    font-size: 0.8125rem;
+    line-height: 1.5;
+  }
+
+  span, label, input, select, textarea, button {
     font-family: var(--font-body);
   }
 
   /* Hindi and Devanagari script text styling */
   [lang="hi"], .hindi-text, .devanagari {
-    font-family: 'Noto Sans Devanagari', 'Noto Sans', var(--font-body);
+    font-family: 'DM Sans', system-ui, sans-serif;
     font-feature-settings: "liga" 1, "clig" 1;
     -webkit-font-feature-settings: "liga" 1, "clig" 1;
     text-rendering: optimizeLegibility;
@@ -219,30 +235,24 @@ html { scroll-behavior: smooth !important; }
 
   /* Ensure Hindi names display correctly */
   .hindi-name {
-    font-family: 'Noto Sans Devanagari', var(--font-body);
+    font-family: 'DM Sans', system-ui, sans-serif;
     font-weight: 500;
     letter-spacing: 0.02em;
-  }
-
-  /* Global override for all p tags inside the landing page */
-  .landing-page-wrapper p {
-    font-weight: 500 !important;
-    line-height: 20px !important;
   }
 }
 
 /* ═══════════════════════════════════════════════════════════
    TYPOGRAPHY SCALE
    ═══════════════════════════════════════════════════════════ */
-.display-lg  { font-family: var(--font-display); font-size: clamp(2.5rem,6vw,4.5rem); font-weight: 400; line-height: 1.05; letter-spacing: -0.02em; }
-.display-md  { font-family: var(--font-display); font-size: clamp(2rem,4vw,3rem);     font-weight: 400; line-height: 1.10; letter-spacing: -0.015em; }
-.headline-lg { font-family: var(--font-display); font-size: clamp(1.875rem,4vw,2.75rem);font-weight: 400; line-height: 1.2; }
-.headline-md { font-family: var(--font-display); font-size: clamp(1.375rem,2.5vw,1.75rem); font-weight: 400; line-height: 1.25; }
-.title-lg    { font-family: var(--font-body);    font-size: 1.0625rem; font-weight: 600; }
-.body-lg     { font-family: var(--font-body);    font-size: 1rem;      font-weight: 400; line-height: 1.65; }
-.body-md     { font-family: var(--font-body);    font-size: 0.875rem;  font-weight: 400; line-height: 1.55; }
-.label-lg    { font-family: var(--font-body);    font-size: 0.8125rem; font-weight: 600; letter-spacing: 0.04em; }
-.label-md    { font-family: var(--font-body);    font-size: 0.6875rem; font-weight: 700; letter-spacing: 0.10em; text-transform: uppercase; }
+.display-lg  { font-family: var(--font-body); font-size: clamp(2.5rem, 5vw, 4rem);     font-weight: 500; line-height: 1.08; letter-spacing: -0.03em; }
+.display-md  { font-family: var(--font-body); font-size: clamp(2rem, 3.8vw, 3rem);     font-weight: 500; line-height: 1.14; letter-spacing: -0.025em; }
+.headline-lg { font-family: var(--font-body); font-size: clamp(1.625rem, 3vw, 2.25rem);font-weight: 500; line-height: 1.2;  letter-spacing: -0.02em; }
+.headline-md { font-family: var(--font-body); font-size: clamp(1.25rem, 2vw, 1.5rem);  font-weight: 500; line-height: 1.28; letter-spacing: -0.015em; }
+.title-lg    { font-family: var(--font-body); font-size: 1.125rem;  font-weight: 500; line-height: 1.35; }
+.body-lg     { font-family: var(--font-body); font-size: 1.125rem;  font-weight: 400; line-height: 1.65; }
+.body-md     { font-family: var(--font-body); font-size: 1.0625rem; font-weight: 400; line-height: 1.65; }
+.label-lg    { font-family: var(--font-body); font-size: 0.8125rem; font-weight: 500; line-height: 1.4; letter-spacing: 0.03em; }
+.label-md    { font-family: var(--font-body); font-size: 0.75rem;   font-weight: 500; line-height: 1.4; letter-spacing: 0.08em; text-transform: uppercase; }
 
 /* Devanagari text - use DM Sans to prevent breaking */
 .devanagari-small,
@@ -257,7 +267,7 @@ html { scroll-behavior: smooth !important; }
 body :not(:lang(hi)) .devanagari-text,
 body :not(:lang(hi)) [data-hindi],
 .hindi-text-force {
-  font-family: 'Noto Sans Devanagari', 'Noto Sans', var(--font-body) !important;
+  font-family: 'DM Sans', system-ui, sans-serif !important;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -267,14 +277,14 @@ body :not(:lang(hi)) [data-hindi],
   display: inline-flex;
   align-items: baseline;
   gap: 0.25rem;
-  padding: 0.25rem 0.75rem;
+  padding: 0.275rem 0.8rem;
   background: var(--sage-100);
   color: var(--forest-700);
   border: 1px solid var(--sage-200);
   border-radius: var(--radius-full);
   font-family: var(--font-body);
-  font-size: 0.6rem;
-  font-weight: 700;
+  font-size: 0.6875rem !important;
+  font-weight: 600;
   letter-spacing: 0.12em;
   text-transform: uppercase;
 }
@@ -358,7 +368,7 @@ body :not(:lang(hi)) [data-hindi],
   padding: 0.6875rem 1.625rem;
   border-radius: var(--radius-full);
   font-family: var(--font-body);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.875rem;
   color: var(--white);
   background: var(--forest-500);
@@ -384,7 +394,7 @@ body :not(:lang(hi)) [data-hindi],
   padding: 0.6875rem 1.625rem;
   border-radius: var(--radius-full);
   font-family: var(--font-body);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.875rem;
   color: var(--forest-700);
   background: var(--sage-100);
@@ -402,7 +412,7 @@ body :not(:lang(hi)) [data-hindi],
   padding: 0.6875rem 1.625rem;
   border-radius: var(--radius-full);
   font-family: var(--font-body);
-  font-weight: 600;
+  font-weight: 500;
   font-size: 0.875rem;
   color: var(--forest-600);
   background: transparent;
@@ -492,7 +502,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   padding: 0.2rem 0.75rem;
   border-radius: var(--radius-full);
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border: 1px solid var(--sage-200);
@@ -504,7 +514,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   padding: 0.3rem 0.75rem;
   border-radius: var(--radius-full);
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border: 1px solid var(--sage-200);
@@ -516,7 +526,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   padding: 0.3rem 0.75rem;
   border-radius: var(--radius-full);
   font-size: 0.65rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.08em;
   text-transform: uppercase;
   border: 1px solid #fecaca;
@@ -528,7 +538,7 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 .nav-item-active {
   background: var(--sage-100);
   color: var(--forest-700);
-  font-weight: 600;
+  font-weight: 500;
   border: 1px solid var(--sage-200);
 }
 
@@ -559,15 +569,16 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 }
 .section-title {
   font-family: var(--font-display);
-  font-size: 1.25rem;
-  font-weight: 400;
-  font-style: italic;
-  color: var(--on-surface);
+  font-size: 2.25rem;
+  font-weight: 500;
+  color: var(--white);
+  letter-spacing: -0.01em;
+  line-height: 1.25;
 }
 .field-label {
   display: block;
   font-size: 0.6875rem;
-  font-weight: 700;
+  font-weight: 500;
   letter-spacing: 0.10em;
   text-transform: uppercase;
   color: var(--forest-400);
@@ -671,6 +682,31 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   background-size: 800px 100%;
   animation: shimmer 1.6s infinite linear;
   border-radius: var(--radius-md);
+}
+
+/* ═══════════════════════════════════════════════════════════
+   SHIMMERING ROTATING SEARCH PLACEHOLDER
+   ═══════════════════════════════════════════════════════════ */
+@keyframes searchShimmer {
+  0%   { background-position: 100% 0; }
+  100% { background-position: 0% 0; }
+}
+.search-placeholder-shimmer {
+  background-image: linear-gradient(
+    90deg,
+    rgba(20, 58, 43, 0.42) 0%,
+    rgba(20, 58, 43, 0.42) 35%,
+    rgba(34, 133, 74, 0.95) 50%,
+    rgba(20, 58, 43, 0.42) 65%,
+    rgba(20, 58, 43, 0.42) 100%
+  );
+  background-size: 250% 100%;
+  background-repeat: no-repeat;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  color: transparent;
+  animation: searchShimmer 5.5s linear infinite;
 }
 
 /* ═══════════════════════════════════════════════════════════
@@ -790,19 +826,16 @@ body.cursor-hover #cursor-inner {
 body.cursor-image #cursor-outer {
   width: 80px;
   height: 80px;
-  border-color: var(--white);
-  background: rgba(255, 255, 255, 0.2);
-  mix-blend-mode: difference;
+  border-color: var(--forest-500);
+  background: rgba(34, 133, 74, 0.12);
 }
 
 body.cursor-heading #cursor-outer {
-  width: 100px;
-  height: 100px;
-  background: white;
-  mix-blend-mode: difference;
-  border: none;
+  width: 96px;
+  height: 96px;
+  background: rgba(34, 133, 74, 0.14);
+  border: 1.5px solid rgba(34, 133, 74, 0.55);
   opacity: 1;
-  filter: grayscale(1);
 }
 
 /* Force hide cursor on Clerk modals when custom cursor is active */
@@ -858,7 +891,7 @@ html[lang="hi"] .status-active,
 html[lang="hi"] .badge-success,
 html[lang="hi"] .badge-error,
 html[lang="hi"] .field-label {
-  font-weight: 700 !important;
+  font-weight: 500 !important;
 }
 
 /* Override Tailwind utilities for Hindi uppercase */
@@ -868,7 +901,7 @@ html[lang="hi"] .font-semibold.uppercase,
 :lang(hi) .font-normal.uppercase,
 :lang(hi) .font-medium.uppercase,
 :lang(hi) .font-semibold.uppercase {
-  font-weight: 700 !important;
+  font-weight: 500 !important;
 }
 
 /* Target any heading or label text in Hindi */
@@ -892,13 +925,13 @@ html[lang="hi"] label.uppercase,
 :lang(hi) span.uppercase,
 :lang(hi) div.uppercase,
 :lang(hi) label.uppercase {
-  font-weight: 700 !important;
+  font-weight: 500 !important;
 }
 
 /* Catch-all for any element with text-transform via class */
 html[lang="hi"] [class*="uppercase"],
 :lang(hi) [class*="uppercase"] {
-  font-weight: 700 !important;
+  font-weight: 500 !important;
 }
 
 /* CRITICAL: Override .devanagari-hindi font-weight in uppercase contexts */
@@ -911,7 +944,7 @@ html[lang="hi"] [class*="uppercase"],
 .badge-error .devanagari-hindi,
 .uppercase .devanagari-hindi,
 [class*="uppercase"] .devanagari-hindi {
-  font-weight: 700 !important;
+  font-weight: 500 !important;
   text-transform: uppercase !important;
 }
 
@@ -936,7 +969,7 @@ html[lang="hi"] .badge-error {
 /* Force bold for any .devanagari-hindi in uppercase parent */
 [style*="text-transform: uppercase"] .devanagari-hindi,
 [style*="text-transform:uppercase"] .devanagari-hindi {
-  font-weight: 700 !important;
+  font-weight: 500 !important;
   text-transform: uppercase !important;
 }
 
@@ -947,7 +980,7 @@ html[lang="hi"] .pill-badge .devanagari-hindi,
 :lang(hi) .pill-badge,
 :lang(hi) .pill-badge span,
 :lang(hi) .pill-badge .devanagari-hindi {
-  font-weight: 700 !important;
+  font-weight: 500 !important;
   text-transform: uppercase !important;
 }
 
@@ -987,7 +1020,7 @@ html[lang="hi"] [style*="font-weight:600"],
 html[lang="hi"] [style*="font-weight:700"],
 html[lang="hi"] [style*="font-weight:800"],
 html[lang="hi"] [style*="font-weight:900"] {
-  font-weight: 700 !important;
+  font-weight: 500 !important;
 }
 
 /* Ensure bold class combinations work */
@@ -997,7 +1030,7 @@ html[lang="hi"] [style*="font-weight:900"] {
 html[lang="hi"] .font-bold.devanagari-hindi,
 html[lang="hi"] .font-semibold.devanagari-hindi,
 html[lang="hi"] .font-black.devanagari-hindi {
-  font-weight: 700 !important;
+  font-weight: 500 !important;
 }
 
 /* Override any .devanagari-hindi font-weight: 500 when parent is bold */
@@ -1011,7 +1044,7 @@ strong .devanagari-hindi,
 [style*="font-weight: 700"] .devanagari-hindi,
 [style*="font-weight: 800"] .devanagari-hindi,
 [style*="font-weight: 900"] .devanagari-hindi {
-  font-weight: 700 !important;
+  font-weight: 500 !important;
 }
 
 /* ═══════════════════════════════════════════════════════════

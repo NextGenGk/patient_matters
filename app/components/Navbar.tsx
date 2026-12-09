@@ -1,84 +1,108 @@
 'use client';
+
+import React from 'react';
 import Link from 'next/link';
-import { useState } from 'react';
-import { User, Menu, X } from 'lucide-react';
+import { Stethoscope, User } from 'lucide-react';
 import { SignInButton, useUser, useAuth } from '@clerk/nextjs';
 import { LanguageSwitcher } from '@/app/components/LanguageSwitcher';
 import { TranslatedText } from '@/app/components/TranslatedText';
-import { useProfileStore } from '@/app/store/useProfileStore';
+import { Link000 } from '@/components/ui/skiper-ui/skiper40';
+import { ActionButton } from '@/components/ui/action-button';
+
+const NAV_LINKS = [
+  { href: '/#specialties', label: 'Specialties' },
+  { href: '/#how-it-works', label: 'How It Works' },
+  { href: '/vision', label: 'Vision' },
+  { href: '/#faq', label: 'FAQ' },
+];
 
 export default function Navbar() {
-  const [isMenuOpen, setIsMenuOpen] = useState(false);
   const { isSignedIn: isAuthenticated } = useAuth();
   const { user } = useUser();
-  const profileStore = useProfileStore();
 
   return (
-    <nav className="sticky top-0 z-50 glass-nav">
-      <div className="max-w-7xl mx-auto px-6 py-4 flex items-center justify-between">
-
-        {/* Brand */}
-        <Link href="/" className="flex items-center gap-2">
+    <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-sage-100/80">
+      <nav className="max-w-[1360px] mx-auto px-6 md:px-12 py-3.5 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center shrink-0">
           <img
             src="/AuraSutra-Full_BlackText-Transparent.png"
             alt="AuraSutra Logo"
-            className="h-12 w-auto object-contain"
+            className="h-12 md:h-14 w-auto object-contain"
           />
         </Link>
 
-        {/* Desktop links */}
-        <div className="hidden md:flex items-center gap-3">
+        <div className="hidden md:flex items-center gap-8 whitespace-nowrap">
+          {NAV_LINKS.map(({ href, label }) => (
+            <Link000
+              key={href}
+              href={href}
+              className="text-[15px] font-medium tracking-tight text-forest-700/80 hover:text-forest-900 transition-colors"
+            >
+              {label}
+            </Link000>
+          ))}
+          <a
+            href="https://doctor.aurasutra.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 rounded-full border border-forest-500/25 bg-sage-100/90 px-3.5 py-1.5 text-[14px] font-semibold tracking-tight text-forest-800 hover:bg-forest-500 hover:text-white hover:border-forest-500 transition-all shadow-xs"
+          >
+            <Stethoscope className="w-4 h-4 shrink-0" />
+            For Doctors
+          </a>
+        </div>
+
+        <div className="hidden md:flex items-center gap-3 shrink-0 whitespace-nowrap">
           <LanguageSwitcher />
+
           {isAuthenticated ? (
             <Link
               href="/dashboard"
-              className="flex items-center gap-2 px-4 py-2 rounded-full smooth-transition"
-              style={{ background: 'var(--sage-100)', color: 'var(--forest-700)', border: '1px solid var(--sage-200)', fontSize: '0.875rem', fontWeight: 600 }}
+              className="flex items-center gap-2 px-4 py-2 rounded-full border border-sage-200 bg-sage-50/70 text-forest-700 font-semibold hover:bg-sage-100 transition-colors text-[15px]"
             >
-              { (profileStore.isLoaded ? profileStore.imageUrl : user?.imageUrl) ? (
-                <img src={profileStore.isLoaded ? profileStore.imageUrl : user?.imageUrl} alt={profileStore.isLoaded ? profileStore.name : (user?.firstName || 'Profile')} className="w-5 h-5 rounded-full object-cover" />
+              {user?.imageUrl ? (
+                <img
+                  src={user.imageUrl}
+                  alt={user.firstName || 'Profile'}
+                  className="w-5 h-5 rounded-full object-cover shrink-0"
+                />
               ) : (
-                <User className="w-4 h-4" />
+                <User className="w-4 h-4 shrink-0" />
               )}
               <TranslatedText>Dashboard</TranslatedText>
             </Link>
           ) : (
-            <div className="flex items-center gap-2">
-              <SignInButton mode="redirect">
-                <button
-                  className="px-5 py-2 rounded-full text-sm font-medium smooth-transition whitespace-nowrap"
-                  style={{ color: 'var(--forest-700)' }}
-                >
-                  <TranslatedText>Sign In</TranslatedText>
-                </button>
-              </SignInButton>
-              <SignInButton mode="redirect">
-                <button className="btn-primary text-sm whitespace-nowrap">
-                  <TranslatedText>Get Started</TranslatedText>
-                  <span>→</span>
-                </button>
-              </SignInButton>
-            </div>
+            <SignInButton mode="redirect">
+              <ActionButton size="sm">
+                <TranslatedText>Book Appointment</TranslatedText>
+              </ActionButton>
+            </SignInButton>
           )}
         </div>
 
-        {/* Mobile direct actions (No sandwich/hamburger menu) */}
         <div className="flex md:hidden items-center gap-2.5 shrink-0 whitespace-nowrap">
-          <div className="w-8 h-8 min-w-[32px] min-h-[32px] max-w-[32px] max-h-[32px] rounded-full flex items-center justify-center shrink-0">
-            <LanguageSwitcher />
-          </div>
+          <a
+            href="https://doctor.aurasutra.org"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="w-9 h-9 rounded-full flex items-center justify-center text-forest-600 hover:bg-sage-50 transition-colors shrink-0"
+            title="For Doctors"
+          >
+            <Stethoscope className="w-[18px] h-[18px]" />
+          </a>
+          <LanguageSwitcher />
 
           {isAuthenticated ? (
             <Link
               href="/dashboard"
-              className="w-8 h-8 min-w-[32px] min-h-[32px] max-w-[32px] max-h-[32px] rounded-full border border-sage-200 bg-sage-50 flex items-center justify-center text-forest-700 font-extrabold hover:bg-sage-100 smooth-transition shadow-sm overflow-hidden shrink-0"
+              className="w-9 h-9 rounded-full border border-sage-200 bg-sage-50/70 flex items-center justify-center text-forest-700 hover:bg-sage-100 transition-colors shadow-sm overflow-hidden shrink-0"
               title="Dashboard"
             >
-              { (profileStore.isLoaded ? profileStore.imageUrl : user?.imageUrl) ? (
-                <img 
-                  src={profileStore.isLoaded ? profileStore.imageUrl : user?.imageUrl} 
-                  alt={profileStore.isLoaded ? profileStore.name : (user?.firstName || 'Profile')} 
-                  className="w-full h-full object-cover" 
+              {user?.imageUrl ? (
+                <img
+                  src={user.imageUrl}
+                  alt={user.firstName || 'Profile'}
+                  className="w-full h-full object-cover"
                 />
               ) : (
                 <User className="w-4 h-4 text-forest-600" />
@@ -86,16 +110,16 @@ export default function Navbar() {
             </Link>
           ) : (
             <SignInButton mode="redirect">
-              <button 
-                className="w-8 h-8 min-w-[32px] min-h-[32px] max-w-[32px] max-h-[32px] rounded-full border border-sage-200 bg-sage-50 flex items-center justify-center text-forest-700 font-extrabold hover:bg-sage-100 smooth-transition shadow-sm overflow-hidden shrink-0"
-                title="Sign In"
+              <button
+                className="inline-flex items-center justify-center rounded-full bg-forest-500 hover:bg-forest-800 text-white px-4 py-2 text-[15px] font-semibold shadow-sm transition-colors"
+                title="Book Appointment"
               >
-                <User className="w-4 h-4 text-forest-600" />
+                <TranslatedText>Book Appointment</TranslatedText>
               </button>
             </SignInButton>
           )}
         </div>
-      </div>
-    </nav>
+      </nav>
+    </header>
   );
 }

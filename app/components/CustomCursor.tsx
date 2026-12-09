@@ -39,7 +39,7 @@ export default function CustomCursor() {
 
       const isHover = target.closest('a, button, [data-cursor="hover"], .cursor-pointer, input, textarea, select');
       const isImg = target.closest('img, [data-cursor="image"], .cursor-image-hover');
-      const isHeading = target.closest('h1, h2, h3, h4, .font-heading, [data-cursor="heading"]');
+      const isHeading = target.closest('h1, h2, h3, h4, h5, h6, [role="heading"], .font-heading, [data-cursor="heading"]');
 
       // Enforce mutual exclusivity to prevent CSS transition glitches
       document.body.classList.remove('cursor-hover', 'cursor-image', 'cursor-heading');

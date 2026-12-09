@@ -53,6 +53,7 @@ export const COMPARISON = [
   { feature: 'Medicine Adherence',         us: true, practo: false, zocdoc: false, noqueue: false },
   { feature: 'Video Consultations',        us: true, practo: true,  zocdoc: true,  noqueue: false },
   { feature: 'Voice Input (Hindi+EN)',     us: true, practo: false, zocdoc: false, noqueue: false },
+  { feature: 'Location Based Searching',   us: true, practo: true,  zocdoc: true,  noqueue: false },
 ];
 
 export const TESTIMONIALS = [
@@ -103,4 +104,13 @@ export const FAQS = [
   { q: 'Is the platform available in Hindi?', a: 'Yes — AuraSutra is fully bilingual. Describe symptoms, read prescriptions, and navigate the platform entirely in Hindi.' },
   { q: 'Which cities are currently covered?', a: 'We cover Raipur, Bhilai, Durg, and surrounding areas of Chhattisgarh — with more cities coming soon.' },
   { q: 'How does live queue tracking work?', a: 'After booking an in-clinic appointment, you receive a live token number. You can track your queue position in real-time and get push notifications when your turn approaches.' },
+];
+
+export const DOCTOR_FAQS = [
+  { q: 'How do doctors join AuraSutra?', a: 'Practitioners can register through the AuraSutra Doctor portal (doctor.aurasutra.org). Every doctor is manually vetted for credentials and years of experience before going live.' },
+  { q: 'What consultation modes are supported?', a: 'You can conduct both live video consultations and in-clinic appointments, complete with real-time appointment status updates and consultation chat.' },
+  { q: 'How does the live OPD queue work for clinics?', a: 'For in-clinic appointments, patients receive a live token number and real-time queue updates so they arrive when their turn approaches.' },
+  { q: 'Can doctors send digital prescriptions?', a: 'Yes — digital prescriptions sync directly to the patient dashboard with built-in medicine adherence tracking and dose reminders.' },
+  { q: 'Does the platform support Hindi and English?', a: 'Yes — AuraSutra is bilingual in Hindi and English, including voice-to-text symptom input so patients can describe their symptoms clearly.' },
+  { q: 'How do consultation fees and payments work?', a: 'Patients pay your consultation fee plus a ₹20 platform fee at booking, with full transaction tracking and automated refund handling on cancellations.' },
 ];

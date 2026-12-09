@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
+import { parseClinicGeo, formatClinicAddress } from '@/lib/clinic-geo';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
@@ -7,16 +8,17 @@ export const revalidate = 0;
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
-        const { symptoms } = body;
+        const symptoms = typeof body.symptoms === 'string' ? body.symptoms : '';
+        const location = typeof body.location === 'string' ? body.location : '';
 
-        if (!symptoms || symptoms.trim().length < 10) {
+        if (symptoms.trim().length < 3 && location.trim().length < 2) {
             return NextResponse.json(
-                { success: false, error: 'Please provide more detailed symptoms (at least 10 characters)' },
+                { success: false, error: 'Please enter symptoms or a location to search for doctors' },
                 { status: 400 }
             );
         }
 
-        const doctors = await getRealDoctorsWithAI(symptoms);
+        const doctors = await getRealDoctorsWithAI(symptoms, location);
 
         return NextResponse.json({
             success: true,
@@ -31,15 +33,30 @@ export async function POST(request: NextRequest) {
     }
 }
 
-async function getRealDoctorsWithAI(symptoms: string) {
+async function getRealDoctorsWithAI(symptoms: string, location = '') {
     try {
-        const relevantSpecs = analyzeSymptoms(symptoms);
-        console.log('Relevant specializations:', relevantSpecs);
+        const relevantSpecs = symptoms.trim() ? analyzeSymptoms(symptoms) : ['General Ayurveda'];
+        console.log('Relevant specializations:', relevantSpecs, 'Location:', location);
 
         const doctors = await sql`
-            SELECT d.*, u.name, u.email, u.profile_image_url
+            SELECT
+                d.*,
+                u.name,
+                u.email,
+                u.profile_image_url,
+                COALESCE(rv.live_avg_rating, d.avg_rating) AS avg_rating,
+                COALESCE(rv.live_total_reviews, d.total_reviews, 0) AS total_reviews
             FROM doctors d
             JOIN users u ON d.uid = u.uid
+            LEFT JOIN (
+                SELECT
+                    did,
+                    ROUND(AVG(rating)::numeric, 2) AS live_avg_rating,
+                    COUNT(*)::int AS live_total_reviews
+                FROM reviews
+                WHERE is_published = true
+                GROUP BY did
+            ) rv ON rv.did = d.did
             WHERE COALESCE(d.is_verified, false) = true
                 AND COALESCE(d.verification_rejected, false) = false
                 AND COALESCE(u.is_active, false) = true
@@ -68,24 +85,40 @@ async function getRealDoctorsWithAI(symptoms: string) {
         }));
 
         const symptomKeywords = symptoms.toLowerCase().split(' ').filter(w => w.length > 3);
+        const locationTerms = location
+            .toLowerCase()
+            .split(/[\s,]+/)
+            .map(t => t.trim())
+            .filter(t => t.length >= 2);
 
-        const matchedDoctors = formattedDoctors.filter((doctor: any) => {
-            const doctorSpecs = doctor.specialization || [];
-            const customSpecs = doctor.custom_specializations || '';
+        const locationMatched = locationTerms.length > 0
+            ? formattedDoctors.filter((doctor: any) => {
+                const docLocation = `${doctor.city || ''} ${doctor.state || ''}`.toLowerCase();
+                return locationTerms.some(term => docLocation.includes(term));
+            })
+            : formattedDoctors;
 
-            const specsMatch = relevantSpecs.some(spec =>
-                doctorSpecs.some((dSpec: string) => dSpec.toLowerCase().includes(spec.toLowerCase()) || spec.toLowerCase().includes(dSpec.toLowerCase()))
-            );
+        const poolForSymptomMatch = locationMatched.length > 0 ? locationMatched : formattedDoctors;
 
-            const customKeywords = customSpecs.toLowerCase().split(',').map((k: string) => k.trim());
-            const keywordsMatch = symptomKeywords.some(symptom =>
-                customKeywords.some((keyword: string) => keyword.includes(symptom) || symptom.includes(keyword))
-            );
+        const matchedDoctors = symptoms.trim()
+            ? poolForSymptomMatch.filter((doctor: any) => {
+                const doctorSpecs = doctor.specialization || [];
+                const customSpecs = doctor.custom_specializations || '';
 
-            return specsMatch || keywordsMatch;
-        });
+                const specsMatch = relevantSpecs.some(spec =>
+                    doctorSpecs.some((dSpec: string) => dSpec.toLowerCase().includes(spec.toLowerCase()) || spec.toLowerCase().includes(dSpec.toLowerCase()))
+                );
 
-        const doctorsToUse = matchedDoctors.length > 0 ? matchedDoctors : formattedDoctors;
+                const customKeywords = customSpecs.toLowerCase().split(',').map((k: string) => k.trim());
+                const keywordsMatch = symptomKeywords.some(symptom =>
+                    customKeywords.some((keyword: string) => keyword.includes(symptom) || symptom.includes(keyword))
+                );
+
+                return specsMatch || keywordsMatch;
+            })
+            : poolForSymptomMatch;
+
+        const doctorsToUse = matchedDoctors.length > 0 ? matchedDoctors : poolForSymptomMatch;
 
         return mapDoctorsToRecommendations(doctorsToUse, symptoms, relevantSpecs);
     } catch (error) {
@@ -132,13 +165,17 @@ function mapDoctorsToRecommendations(doctors: any[], symptoms: string, relevantS
         const matchCount = relevantSpecs.filter(spec => doctorSpecs.includes(spec)).length;
         const matchScore = Math.min(98, 85 + (matchCount * 5) + Math.random() * 3);
         const primarySpec = doctorSpecs.find((spec: string) => relevantSpecs.includes(spec)) || doctorSpecs[0] || 'General Ayurveda';
+        const clinicLocation = parseClinicGeo(doctor.address_line2);
+        const clinicAddress = formatClinicAddress(doctor);
 
         return {
             name: doctor.user?.name || ` ${doctor.qualification}`,
             specialization: primarySpec,
             experience: doctor.yearsOfExperience || 5,
             fee: Number(doctor.consultationFee) || 500,
-            location: doctor.city && doctor.state ? `${doctor.city}, ${doctor.state}` : 'India',
+            location: [doctor.city, doctor.state].filter(Boolean).join(', ') || clinicLocation?.label || 'India',
+            clinicLocation,
+            clinicAddress: clinicAddress || null,
             // AURASUTRA-REVIEWS:ai_search_real_rating
             // Was `rating: 4.5 + (Math.random() * 0.5)` — a fresh random score on
             // every request, so every AI match displayed 4.5-5.0 whether or not the
