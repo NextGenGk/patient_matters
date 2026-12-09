@@ -10,6 +10,8 @@ import {
   Fingerprint, Layers, Globe, Quote, ArrowUpRight,
   TrendingUp, X
 } from 'lucide-react';
+import GradientBackground from '@/components/ui/gradient-backgrounds';
+import { ActionButton } from '@/components/ui/action-button';
 
 const fadeUp = (delay = 0) => ({
   initial: { opacity: 0, y: 30 },
@@ -78,10 +80,17 @@ const techStack = [
 
 function SectionHeading({ badge, title, desc }: { badge: string; title: string; desc?: string }) {
   return (
-    <motion.div className="text-center mb-16" {...fadeUp(0)}>
-      <span className="pill-badge mb-4 inline-block">{badge}</span>
-      <h2 className="headline-lg text-foreground mb-4">{title}</h2>
-      {desc && <p className="body-md text-muted-foreground max-w-2xl mx-auto">{desc}</p>}
+    <motion.div className="text-center mb-14" {...fadeUp(0)}>
+      <span className="pill-badge mb-4 inline-block bg-sage-100 text-forest-700 border-sage-200 text-xs font-bold tracking-wider">
+        {badge}
+      </span>
+      <h2
+        className="text-3xl sm:text-4xl lg:text-[3rem] font-bold leading-[1.15] tracking-[-0.02em] text-forest-900 mb-4"
+        style={{ fontFamily: 'var(--font-display)' }}
+      >
+        {title}
+      </h2>
+      {desc && <p className="text-base sm:text-lg text-forest-700/80 max-w-2xl mx-auto leading-relaxed">{desc}</p>}
     </motion.div>
   );
 }
@@ -123,59 +132,47 @@ export default function VisionContent() {
   return (
     <div className="overflow-hidden">
       {/* ─── Section 1: Hero ─── */}
-      <section id="vision-hero" className="relative min-h-[100dvh] flex items-center pt-24 pb-16 overflow-hidden bg-gradient-to-b from-background via-surface to-background">
-        <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-[600px] h-[600px] bg-primary/5 rounded-full blur-[140px]" />
-          <div className="absolute bottom-1/4 right-1/4 w-[500px] h-[500px] bg-primary/5 rounded-full blur-[120px]" />
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-primary/[0.03] rounded-full blur-[160px]" />
-          {[...Array(20)].map((_, i) => (
-            <motion.div
-              key={i}
-              className="absolute w-1 h-1 rounded-full bg-primary/20"
-              style={{
-                left: `${5 + (i * 47) % 90}%`,
-                top: `${10 + (i * 31) % 80}%`,
-              }}
-              animate={{ opacity: [0.2, 0.6, 0.2], scale: [1, 1.5, 1] }}
-              transition={{ duration: 2 + (i % 3), repeat: Infinity, delay: i * 0.3 }}
-            />
-          ))}
-        </div>
+      <section id="vision-hero" className="relative min-h-[92dvh] flex items-center pt-24 pb-16 overflow-hidden bg-white border-b border-sage-200/80">
+        <GradientBackground />
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-b from-white/40 to-transparent pointer-events-none" />
+        <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-white/40 to-transparent pointer-events-none" />
 
-        <div className="max-w-7xl mx-auto px-6 relative z-10 w-full">
+        <div className="max-w-[1280px] mx-auto px-6 md:px-12 relative z-10 w-full">
           <div className="max-w-4xl mx-auto text-center">
-            <motion.div {...fadeUp(0.1)} className="flex items-center justify-center gap-2 mb-6">
-              <span className="pill-badge flex items-center gap-1.5">
-                <Sparkles className="w-3 h-3" />
+            <motion.div {...fadeUp(0.1)} className="flex flex-wrap items-center justify-center gap-2.5 mb-6">
+              <span className="pill-badge border border-sage-200 bg-white/80 backdrop-blur-sm text-forest-700 text-xs font-bold">
                 Powered by FrequnSync
               </span>
-              <span className="pill-badge">Udyam MSME Registered</span>
+              <span className="pill-badge border border-sage-200 bg-white/80 backdrop-blur-sm text-forest-700 text-xs font-bold">
+                Udyam MSME Registered
+              </span>
             </motion.div>
 
             <motion.h1
               {...fadeUp(0.2)}
-              className="display-md text-foreground mb-6 leading-[1.08]"
+              className="text-4xl sm:text-5xl lg:text-[3.75rem] font-bold tracking-[-0.025em] text-forest-900 mb-6 leading-[1.08]"
+              style={{ fontFamily: 'var(--font-display)' }}
             >
-              Building India's{' '}
-              <span className="text-primary">Health Intelligence</span>{' '}
+              Building India&apos;s{' '}
+              <span className="text-forest-600">Health Intelligence</span>{' '}
               Infrastructure
             </motion.h1>
 
             <motion.p
               {...fadeUp(0.3)}
-              className="body-lg text-muted-foreground max-w-2xl mx-auto mb-10"
+              className="text-base sm:text-lg text-forest-700/85 max-w-2xl mx-auto mb-10 leading-relaxed"
             >
               Connecting every health event into one continuous intelligent healthcare journey
               through artificial intelligence, connected devices and clinical innovation.
             </motion.p>
 
             <motion.div {...fadeUp(0.4)} className="flex flex-wrap items-center justify-center gap-4">
-              <button className="btn-primary inline-flex items-center gap-2 text-sm">
-                Explore Platform <ArrowRight className="w-4 h-4" />
-              </button>
-              <button className="btn-secondary inline-flex items-center gap-2 text-sm">
-                Our Roadmap <ArrowUpRight className="w-4 h-4" />
-              </button>
+              <ActionButton href="#vision-shift">
+                Explore Platform
+              </ActionButton>
+              <ActionButton href="#vision-roadmap" variant="secondary">
+                Our Roadmap
+              </ActionButton>
             </motion.div>
           </div>
         </div>
@@ -183,22 +180,22 @@ export default function VisionContent() {
 
       {/* ─── Section 2: Healthcare Today vs AuraSutra ─── */}
       <section id="vision-shift" className="py-28 bg-surface relative overflow-hidden">
-        <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-primary/[0.03] rounded-full blur-[100px] pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
+        <div className="absolute top-0 right-0 w-[400px] h-[400px] bg-forest-500/[0.03] rounded-full blur-[100px] pointer-events-none" />
+        <div className="max-w-[1280px] mx-auto px-6 md:px-12 relative z-10">
           <SectionHeading badge="THE SHIFT" title="Healthcare Then vs Now" desc="The way healthcare works today is fragmented. We are building something fundamentally different." />
           <div className="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto">
             <motion.div
               {...fadeUp(0.1)}
-              className="rounded-3xl p-8 md:p-10 border bg-white/50 border-border/50"
+              className="rounded-3xl p-8 md:p-10 border bg-white/50 border-sage-200/80"
             >
               <div className="w-14 h-14 rounded-2xl bg-status-error/10 flex items-center justify-center text-status-error mb-6">
                 <Building2 className="w-7 h-7" />
               </div>
-              <h3 className="text-2xl font-display font-bold text-foreground mb-6">Today's Healthcare</h3>
+              <h3 className="text-2xl font-display font-bold text-forest-900 mb-6">Today's Healthcare</h3>
               <ul className="space-y-4">
                 {['Disconnected Reports', 'Different Hospitals', 'Scattered Records', 'Repeated Diagnosis', 'Fragmented Care'].map((item, i) => (
                   <motion.li key={item} initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: 0.2 + i * 0.08 }}
-                    className="flex items-center gap-3 text-muted-foreground font-medium"
+                    className="flex items-center gap-3 text-forest-700/80 font-medium"
                   >
                     <span className="w-6 h-6 rounded-full bg-status-error/10 flex items-center justify-center shrink-0">
                       <span className="w-2 h-2 rounded-full bg-status-error" />
@@ -211,20 +208,20 @@ export default function VisionContent() {
 
             <motion.div
               {...fadeUp(0.2)}
-              className="rounded-3xl p-8 md:p-10 border bg-primary/5 border-primary/20 relative overflow-hidden group"
+              className="rounded-3xl p-8 md:p-10 border bg-forest-500/5 border-forest-500/20 relative overflow-hidden group"
             >
-              <div className="absolute -top-20 -right-20 w-40 h-40 bg-primary/10 rounded-full blur-3xl pointer-events-none group-hover:scale-150 smooth-transition" />
-              <div className="w-14 h-14 rounded-2xl bg-primary/15 flex items-center justify-center text-primary mb-6">
+              <div className="absolute -top-20 -right-20 w-40 h-40 bg-forest-500/10 rounded-full blur-3xl pointer-events-none group-hover:scale-150 smooth-transition" />
+              <div className="w-14 h-14 rounded-2xl bg-forest-500/15 flex items-center justify-center text-forest-600 mb-6">
                 <Sparkles className="w-7 h-7" />
               </div>
-              <h3 className="text-2xl font-display font-bold text-foreground mb-6">AuraSutra</h3>
+              <h3 className="text-2xl font-display font-bold text-forest-900 mb-6">AuraSutra</h3>
               <ul className="space-y-4">
                 {['Connected Healthcare', 'Continuous Intelligence', 'Unified Health Timeline', 'AI Assisted Care', 'Smarter Decisions', 'Better Outcomes'].map((item, i) => (
                   <motion.li key={item} initial={{ opacity: 0, x: -20 }} whileInView={{ opacity: 1, x: 0 }} viewport={{ once: true }} transition={{ delay: 0.3 + i * 0.08 }}
-                    className="flex items-center gap-3 text-foreground font-semibold"
+                    className="flex items-center gap-3 text-forest-900 font-semibold"
                   >
-                    <span className="w-6 h-6 rounded-full bg-primary/15 flex items-center justify-center shrink-0">
-                      <CheckCircle2 className="w-4 h-4 text-primary" />
+                    <span className="w-6 h-6 rounded-full bg-forest-500/15 flex items-center justify-center shrink-0">
+                      <CheckCircle2 className="w-4 h-4 text-forest-600" />
                     </span>
                     {item}
                   </motion.li>
@@ -237,14 +234,14 @@ export default function VisionContent() {
 
       {/* ─── Section 3: Who We Are ─── */}
       <section id="vision-who" className="py-28 bg-white relative overflow-hidden">
-        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-primary/[0.02] rounded-full blur-[120px] pointer-events-none" />
+        <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[600px] bg-forest-500/[0.02] rounded-full blur-[120px] pointer-events-none" />
         <div className="max-w-4xl mx-auto px-6 text-center relative z-10">
           <motion.span className="pill-badge mb-4 inline-block" {...fadeUp(0)}>WHO WE ARE</motion.span>
-          <motion.p className="body-lg text-muted-foreground leading-relaxed mb-8" {...fadeUp(0.1)}>
+          <motion.p className="body-lg text-forest-700/80 leading-relaxed mb-8" {...fadeUp(0.1)}>
             AuraSutra is a healthcare technology initiative by{' '}
-            <strong className="text-foreground">FrequnSync</strong> established in{' '}
-            <strong className="text-foreground">2026</strong> and registered under{' '}
-            <strong className="text-foreground">Udyam MSME</strong> Government of India.
+            <strong className="text-forest-900">FrequnSync</strong> established in{' '}
+            <strong className="text-forest-900">2026</strong> and registered under{' '}
+            <strong className="text-forest-900">Udyam MSME</strong> Government of India.
           </motion.p>
           <motion.div className="space-y-6 max-w-3xl mx-auto" {...fadeUp(0.15)}>
             {[
@@ -254,7 +251,7 @@ export default function VisionContent() {
             ].map((text, i) => (
               <motion.p
                 key={i}
-                className="text-lg text-foreground/80 leading-relaxed font-medium"
+                className="text-lg text-forest-900/80 leading-relaxed font-medium"
                 initial={{ opacity: 0, y: 20 }}
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
@@ -265,16 +262,16 @@ export default function VisionContent() {
             ))}
           </motion.div>
           <motion.div className="flex items-center justify-center gap-3 mt-10" {...fadeUp(0.3)}>
-            <span className="pill-badge flex items-center gap-1.5"><Building2 className="w-3 h-3" /> Udyam MSME Registered</span>
-            <span className="pill-badge flex items-center gap-1.5"><Sparkles className="w-3 h-3" /> Established 2026</span>
+            <span className="pill-badge">Udyam MSME Registered</span>
+            <span className="pill-badge">Established 2026</span>
           </motion.div>
         </div>
       </section>
 
       {/* ─── Section 4: Where We Are Today ─── */}
       <section id="vision-built" className="py-28 bg-surface relative overflow-hidden">
-        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-primary/[0.03] rounded-full blur-[120px] pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
+        <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-forest-500/[0.03] rounded-full blur-[120px] pointer-events-none" />
+        <div className="max-w-[1280px] mx-auto px-6 md:px-12 relative z-10">
           <SectionHeading badge="ALREADY BUILT" title="Where We Are Today" desc="A production-ready digital healthcare platform. Built. Tested. Deployed." />
 
           <motion.div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-3 gap-4 max-w-5xl mx-auto" variants={stagger} initial="initial" whileInView="whileInView">
@@ -282,19 +279,19 @@ export default function VisionContent() {
               <motion.div
                 key={feature}
                 variants={cardFade}
-                className="relative rounded-2xl p-5 bg-white border border-border/60 hover:border-primary/30 hover:shadow-md smooth-transition group"
+                className="relative rounded-2xl p-5 bg-white border border-sage-200/90 hover:border-forest-500/30 hover:shadow-md smooth-transition group"
                 onMouseEnter={() => setHoveredCard(i)}
                 onMouseLeave={() => setHoveredCard(null)}
               >
                 <div className="flex items-center gap-3 mb-3">
-                  <span className="w-8 h-8 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 smooth-transition">
+                  <span className="w-8 h-8 rounded-xl bg-forest-500/10 flex items-center justify-center text-forest-600 group-hover:scale-110 smooth-transition">
                     <CheckCircle2 className="w-4 h-4" />
                   </span>
-                  <span className="text-[10px] font-black text-primary uppercase tracking-widest">Completed</span>
+                  <span className="text-[10px] font-black text-forest-600 uppercase tracking-widest">Completed</span>
                 </div>
-                <p className="text-sm font-bold text-foreground">{feature}</p>
+                <p className="text-sm font-bold text-forest-900">{feature}</p>
                 <motion.div
-                  className="absolute bottom-0 left-0 h-0.5 bg-primary/40 rounded-full"
+                  className="absolute bottom-0 left-0 h-0.5 bg-forest-500/40 rounded-full"
                   initial={{ width: '0%' }}
                   animate={hoveredCard === i ? { width: '100%' } : { width: '0%' }}
                   transition={{ duration: 0.4 }}
@@ -330,7 +327,7 @@ export default function VisionContent() {
             {/* Simple elegant spine line */}
             <div className="absolute left-6 md:left-[10%] top-4 bottom-4 w-[2px] bg-sage-200/50 rounded-full overflow-hidden">
               <motion.div
-                className="absolute inset-x-0 top-0 rounded-full bg-primary"
+                className="absolute inset-x-0 top-0 rounded-full bg-forest-500"
                 style={{ height: lineHeight }}
               />
             </div>
@@ -338,14 +335,14 @@ export default function VisionContent() {
             <div className="space-y-16">
               {roadmap.map((item, i) => {
                 const dotColors: Record<string, string> = {
-                  '2026': 'bg-primary border-primary shadow-primary/20',
+                  '2026': 'bg-forest-500 border-forest-500 shadow-forest-500/20',
                   '2027': 'bg-blue-600 border-blue-600 shadow-blue-500/20',
                   '2028': 'bg-violet-600 border-violet-600 shadow-violet-500/20',
                   '2029': 'bg-amber-500 border-amber-500 shadow-amber-500/20',
                   '2030': 'bg-rose-500 border-rose-500 shadow-rose-500/20',
                 };
                 const bgColors: Record<string, string> = {
-                  '2026': 'bg-primary/[0.03] border-primary/20',
+                  '2026': 'bg-forest-500/[0.03] border-forest-500/20',
                   '2027': 'bg-blue-50/50 border-blue-200/50',
                   '2028': 'bg-violet-50/50 border-violet-200/50',
                   '2029': 'bg-amber-50/50 border-amber-200/50',
@@ -378,26 +375,26 @@ export default function VisionContent() {
                     <div className={`flex-1 rounded-3xl p-6 md:p-8 border transition-all duration-300 ${
                       item.done 
                         ? `${cardClass} shadow-sm hover:shadow-md hover:-translate-y-1`
-                        : 'bg-white border-border/60 hover:border-primary/30 hover:shadow-sm hover:-translate-y-1'
+                        : 'bg-white border-sage-200/90 hover:border-forest-500/30 hover:shadow-sm hover:-translate-y-1'
                     }`}>
                       <div className="flex flex-wrap items-center gap-3 mb-4">
                         <span className={`px-3 py-1 rounded-full text-[11px] font-black tracking-widest ${
-                          item.done ? 'bg-white shadow-sm text-foreground' : 'bg-sage-50 text-muted-foreground'
+                          item.done ? 'bg-white shadow-sm text-forest-900' : 'bg-sage-50 text-forest-700/80'
                         }`}>
                           {item.year}
                         </span>
                         {item.done && (
-                          <span className="flex items-center gap-1.5 text-[10px] font-black text-primary uppercase tracking-widest">
-                            <span className="w-3.5 h-3.5 rounded-full bg-primary/10 flex items-center justify-center">✓</span>
+                          <span className="flex items-center gap-1.5 text-[10px] font-black text-forest-600 uppercase tracking-widest">
+                            <span className="w-3.5 h-3.5 rounded-full bg-forest-500/10 flex items-center justify-center">✓</span>
                             Completed
                           </span>
                         )}
                       </div>
                       
-                      <h3 className="text-xl md:text-2xl font-bold text-foreground mb-3 font-display">
+                      <h3 className="text-xl md:text-2xl font-bold text-forest-900 mb-3 font-display">
                         {item.title}
                       </h3>
-                      <p className="text-muted-foreground text-sm leading-relaxed max-w-2xl">
+                      <p className="text-forest-700/80 text-sm leading-relaxed max-w-2xl">
                         {item.desc}
                       </p>
 
@@ -424,7 +421,7 @@ export default function VisionContent() {
       {/* ─── Section 6: Intelligence Layer ─── */}
       <section id="vision-intelligence" className="py-28 bg-gradient-to-b from-surface to-background relative overflow-hidden">
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-primary/[0.04] rounded-full blur-[140px]" />
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] bg-forest-500/[0.04] rounded-full blur-[140px]" />
         </div>
         <div className="max-w-6xl mx-auto px-6 relative z-10">
           <SectionHeading badge="INTELLIGENCE LAYER" title="Aura Intelligence Core" desc="The central nervous system of India's future healthcare infrastructure." />
@@ -448,12 +445,12 @@ export default function VisionContent() {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true }}
                 transition={{ delay: i * 0.05 }}
-                className="flex flex-col items-center gap-3 p-5 rounded-2xl bg-white border border-border/60 hover:border-primary/30 hover:shadow-md smooth-transition group"
+                className="flex flex-col items-center gap-3 p-5 rounded-2xl bg-white border border-sage-200/90 hover:border-forest-500/30 hover:shadow-md smooth-transition group"
               >
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 group-hover:bg-primary/15 smooth-transition">
+                <div className="w-10 h-10 rounded-xl bg-forest-500/10 flex items-center justify-center text-forest-600 group-hover:scale-110 group-hover:bg-forest-500/15 smooth-transition">
                   <item.icon className="w-5 h-5" />
                 </div>
-                <span className="text-[11px] font-bold text-foreground text-center leading-tight">{item.label}</span>
+                <span className="text-[11px] font-bold text-forest-900 text-center leading-tight">{item.label}</span>
               </motion.div>
             ))}
           </div>
@@ -462,7 +459,7 @@ export default function VisionContent() {
 
       {/* ─── Section 7: Core Principles ─── */}
       <section id="vision-principles" className="py-28 bg-white relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
+        <div className="max-w-[1280px] mx-auto px-6 md:px-12 relative z-10">
           <SectionHeading badge="OUR PRINCIPLES" title="What Guides Everything We Build" />
 
           <motion.div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto" variants={stagger} initial="initial" whileInView="whileInView">
@@ -470,13 +467,13 @@ export default function VisionContent() {
               <motion.div
                 key={principle.title}
                 variants={cardFade}
-                className="group rounded-2xl p-7 bg-white border border-border/60 hover:border-primary/20 hover:shadow-lg smooth-transition"
+                className="group rounded-2xl p-7 bg-white border border-sage-200/90 hover:border-forest-500/20 hover:shadow-lg smooth-transition"
               >
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-5 group-hover:scale-110 group-hover:bg-primary/15 smooth-transition">
+                <div className="w-12 h-12 rounded-xl bg-forest-500/10 flex items-center justify-center text-forest-600 mb-5 group-hover:scale-110 group-hover:bg-forest-500/15 smooth-transition">
                   <principle.icon className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg font-bold text-foreground mb-2">{principle.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{principle.desc}</p>
+                <h3 className="text-lg font-bold text-forest-900 mb-2">{principle.title}</h3>
+                <p className="text-sm text-forest-700/80 leading-relaxed">{principle.desc}</p>
               </motion.div>
             ))}
           </motion.div>
@@ -485,8 +482,8 @@ export default function VisionContent() {
 
       {/* ─── Section 8: Impact ─── */}
       <section id="vision-impact" className="py-28 bg-surface relative overflow-hidden">
-        <div className="absolute top-1/2 right-0 w-[450px] h-[450px] bg-primary/[0.03] rounded-full blur-[110px] pointer-events-none" />
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
+        <div className="absolute top-1/2 right-0 w-[450px] h-[450px] bg-forest-500/[0.03] rounded-full blur-[110px] pointer-events-none" />
+        <div className="max-w-[1280px] mx-auto px-6 md:px-12 relative z-10">
           <SectionHeading badge="OUR IMPACT" title="What We Are Building Towards" />
 
           <motion.div className="grid md:grid-cols-2 lg:grid-cols-3 gap-6 max-w-6xl mx-auto" variants={stagger} initial="initial" whileInView="whileInView">
@@ -494,13 +491,13 @@ export default function VisionContent() {
               <motion.div
                 key={impact.title}
                 variants={cardFade}
-                className="rounded-2xl p-7 bg-white border border-border/60 hover:border-primary/20 hover:shadow-md smooth-transition group"
+                className="rounded-2xl p-7 bg-white border border-sage-200/90 hover:border-forest-500/20 hover:shadow-md smooth-transition group"
               >
-                <div className="w-12 h-12 rounded-xl bg-primary/10 flex items-center justify-center text-primary mb-5 group-hover:scale-110 smooth-transition">
+                <div className="w-12 h-12 rounded-xl bg-forest-500/10 flex items-center justify-center text-forest-600 mb-5 group-hover:scale-110 smooth-transition">
                   <impact.icon className="w-6 h-6" />
                 </div>
-                <h3 className="text-lg font-bold text-foreground mb-2">{impact.title}</h3>
-                <p className="text-sm text-muted-foreground leading-relaxed">{impact.desc}</p>
+                <h3 className="text-lg font-bold text-forest-900 mb-2">{impact.title}</h3>
+                <p className="text-sm text-forest-700/80 leading-relaxed">{impact.desc}</p>
               </motion.div>
             ))}
           </motion.div>
@@ -509,7 +506,7 @@ export default function VisionContent() {
 
       {/* ─── Section 9: Technology Foundation ─── */}
       <section className="py-28 bg-white relative overflow-hidden">
-        <div className="max-w-7xl mx-auto px-6 relative z-10">
+        <div className="max-w-[1280px] mx-auto px-6 md:px-12 relative z-10">
           <SectionHeading badge="TECHNOLOGY FOUNDATION" title="The Stack Behind The Vision" desc="Built on open standards, medical-grade protocols and modern AI infrastructure." />
 
           <motion.div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 gap-4 max-w-6xl mx-auto" variants={stagger} initial="initial" whileInView="whileInView">
@@ -517,12 +514,12 @@ export default function VisionContent() {
               <motion.div
                 key={tech.label}
                 variants={cardFade}
-                className="flex flex-col items-center gap-3 p-5 rounded-2xl bg-surface border border-border/60 hover:border-primary/30 hover:shadow-md hover:bg-white smooth-transition group"
+                className="flex flex-col items-center gap-3 p-5 rounded-2xl bg-surface border border-sage-200/90 hover:border-forest-500/30 hover:shadow-md hover:bg-white smooth-transition group"
               >
-                <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center text-primary group-hover:scale-110 group-hover:bg-primary/15 smooth-transition">
+                <div className="w-10 h-10 rounded-xl bg-forest-500/10 flex items-center justify-center text-forest-600 group-hover:scale-110 group-hover:bg-forest-500/15 smooth-transition">
                   <tech.icon className="w-5 h-5" />
                 </div>
-                <span className="text-[11px] font-bold text-foreground text-center leading-tight">{tech.label}</span>
+                <span className="text-[11px] font-bold text-forest-900 text-center leading-tight">{tech.label}</span>
               </motion.div>
             ))}
           </motion.div>
@@ -532,29 +529,29 @@ export default function VisionContent() {
       {/* ─── Section 10: Closing Vision + CTA ─── */}
       <section id="vision-closing" className="relative py-32 overflow-hidden bg-gradient-to-b from-white to-sage-50">
         <div className="absolute inset-0 pointer-events-none">
-          <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-primary/[0.04] rounded-full blur-[130px]" />
-          <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-primary/[0.03] rounded-full blur-[100px]" />
+          <div className="absolute top-1/4 left-1/4 w-[500px] h-[500px] bg-forest-500/[0.04] rounded-full blur-[130px]" />
+          <div className="absolute bottom-1/4 right-1/4 w-[400px] h-[400px] bg-forest-500/[0.03] rounded-full blur-[100px]" />
         </div>
         <div className="max-w-5xl mx-auto px-6 text-center relative z-10">
           <motion.div {...fadeUp(0)}>
-            <Quote className="w-10 h-10 text-primary/30 mx-auto mb-8" />
-            <blockquote className="text-2xl md:text-3xl font-display text-foreground leading-relaxed mb-8">
+            <Quote className="w-10 h-10 text-forest-600/30 mx-auto mb-8" />
+            <blockquote className="text-2xl md:text-3xl font-display text-forest-900 leading-relaxed mb-8">
               "We are not building another healthcare application.
               <br />
-              <span className="text-primary">We are building the intelligence layer that will power the future of healthcare.</span>"
+              <span className="text-forest-600">We are building the intelligence layer that will power the future of healthcare.</span>"
             </blockquote>
           </motion.div>
 
           <motion.div className="mb-16" {...fadeUp(0.15)}>
-            <span className="text-xs font-black tracking-[0.2em] text-primary/70 uppercase">Vision 2030</span>
-            <h3 className="text-2xl md:text-3xl font-display font-bold text-foreground mt-3">
+            <span className="text-xs font-black tracking-[0.2em] text-forest-600/70 uppercase">Vision 2030</span>
+            <h3 className="text-2xl md:text-3xl font-display font-bold text-forest-900 mt-3">
               India's AI Powered Human Health Intelligence Infrastructure.
             </h3>
           </motion.div>
 
           {/* Interactive role cards */}
           <motion.div {...fadeUp(0.2)} className="mb-12">
-            <p className="text-sm font-semibold text-muted-foreground mb-6">
+            <p className="text-sm font-semibold text-forest-700/80 mb-6">
               Select your role to see how you fit in this journey →
             </p>
             <div className="grid grid-cols-2 md:grid-cols-4 gap-3 max-w-3xl mx-auto">
@@ -575,23 +572,23 @@ export default function VisionContent() {
                     transition={{ type: 'spring', stiffness: 300, damping: 22 }}
                     className={`relative rounded-2xl p-5 text-left transition-all duration-300 border ${
                       isActive
-                        ? 'bg-primary/10 border-primary/40 shadow-lg shadow-primary/10'
-                        : 'bg-white border-border/60 hover:border-primary/30 hover:shadow-md hover:shadow-black/5'
+                        ? 'bg-forest-500/10 border-forest-500/40 shadow-lg shadow-forest-500/10'
+                        : 'bg-white border-sage-200/90 hover:border-forest-500/30 hover:shadow-md hover:shadow-black/5'
                     }`}
                   >
                     <div className={`w-10 h-10 rounded-xl flex items-center justify-center mb-3 transition-all duration-300 ${
-                      isActive ? 'bg-primary text-white shadow-md shadow-primary/30' : 'bg-primary/10 text-primary'
+                      isActive ? 'bg-forest-500 text-white shadow-md shadow-forest-500/30' : 'bg-forest-500/10 text-forest-600'
                     }`}>
                       <Icon className="w-5 h-5" />
                     </div>
-                    <p className={`text-sm font-bold transition-colors ${isActive ? 'text-primary' : 'text-foreground'}`}>{card.role}</p>
+                    <p className={`text-sm font-bold transition-colors ${isActive ? 'text-forest-600' : 'text-forest-900'}`}>{card.role}</p>
                     <motion.div
                       initial={false}
                       animate={{ height: isActive ? 'auto' : 0, opacity: isActive ? 1 : 0 }}
                       transition={{ duration: 0.28, ease: [0.22, 1, 0.36, 1] }}
                       className="overflow-hidden"
                     >
-                      <p className="text-xs text-muted-foreground mt-3 leading-relaxed">{card.detail}</p>
+                      <p className="text-xs text-forest-700/80 mt-3 leading-relaxed">{card.detail}</p>
                     </motion.div>
                   </motion.button>
                 );
@@ -601,11 +598,11 @@ export default function VisionContent() {
 
           {/* CTA Card */}
           <motion.div {...fadeUp(0.3)} className="relative bg-white rounded-3xl p-10 md:p-14 border border-sage-200 max-w-2xl mx-auto shadow-sm overflow-hidden">
-            <div className="absolute -top-16 -right-16 w-40 h-40 bg-primary/5 rounded-full blur-2xl pointer-events-none" />
-            <h3 className="text-xl md:text-2xl font-display font-bold text-foreground mb-4">
+            <div className="absolute -top-16 -right-16 w-40 h-40 bg-forest-500/5 rounded-full blur-2xl pointer-events-none" />
+            <h3 className="text-xl md:text-2xl font-display font-bold text-forest-900 mb-4">
               Join us in shaping the future of healthcare.
             </h3>
-            <p className="text-muted-foreground text-sm mb-8 max-w-md mx-auto">
+            <p className="text-forest-700/80 text-sm mb-8 max-w-md mx-auto">
               Whether you are a healthcare professional, technology partner, researcher or investor — there is a role for you in this journey.
             </p>
             <div className="flex flex-wrap items-center justify-center gap-4">
@@ -614,7 +611,7 @@ export default function VisionContent() {
                 whileTap={{ scale: 0.97 }}
                 transition={{ type: 'spring', stiffness: 320, damping: 22 }}
                 onClick={() => setContactModal({ open: true, type: 'partner' })}
-                className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-primary text-white font-bold text-sm shadow-[0_4px_20px_rgba(34,133,74,0.35)] hover:shadow-[0_6px_28px_rgba(34,133,74,0.45)] transition-shadow"
+                className="inline-flex items-center gap-2 px-7 py-3 rounded-full bg-forest-500 text-white font-bold text-sm shadow-[0_4px_20px_rgba(34,133,74,0.35)] hover:shadow-[0_6px_28px_rgba(34,133,74,0.45)] transition-shadow"
               >
                 Partner With Us <ArrowRight className="w-4 h-4" />
               </motion.button>
@@ -631,7 +628,7 @@ export default function VisionContent() {
           </motion.div>
 
           <motion.div className="mt-12 flex flex-wrap items-center justify-center gap-3" {...fadeUp(0.35)}>
-            <span className="pill-badge flex items-center gap-1.5"><Sparkles className="w-3 h-3" /> AuraSutra by FrequnSync</span>
+            <span className="pill-badge">AuraSutra by FrequnSync</span>
             <span className="pill-badge">Est. 2026</span>
             <span className="pill-badge">Udyam MSME</span>
           </motion.div>
@@ -671,9 +668,9 @@ export default function VisionContent() {
               <div className="px-8 pt-8 pb-5">
                 <div className="w-12 h-12 rounded-2xl bg-sage-50 flex items-center justify-center mb-4 border border-sage-100">
                   {contactModal.type === 'partner' ? (
-                    <TrendingUp className="w-5 h-5 text-primary" />
+                    <TrendingUp className="w-5 h-5 text-forest-600" />
                   ) : (
-                    <ArrowUpRight className="w-5 h-5 text-primary" />
+                    <ArrowUpRight className="w-5 h-5 text-forest-600" />
                   )}
                 </div>
                 <h2 className="text-2xl font-display font-bold text-forest-900 leading-tight">
@@ -693,7 +690,7 @@ export default function VisionContent() {
                       placeholder="Jane Doe"
                       value={contactForm.name}
                       onChange={e => setContactForm(f => ({ ...f, name: e.target.value }))}
-                      className="w-full px-4 py-3 text-sm rounded-2xl border border-sage-200 bg-white hover:border-primary/40 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-forest-900 placeholder:text-forest-300"
+                      className="w-full px-4 py-3 text-sm rounded-2xl border border-sage-200 bg-white hover:border-forest-500/40 focus:outline-none focus:border-forest-500 focus:ring-4 focus:ring-forest-500/10 transition-all text-forest-900 placeholder:text-forest-300"
                     />
                   </div>
                   <div>
@@ -704,7 +701,7 @@ export default function VisionContent() {
                       placeholder="jane@example.com"
                       value={contactForm.email}
                       onChange={e => setContactForm(f => ({ ...f, email: e.target.value }))}
-                      className="w-full px-4 py-3 text-sm rounded-2xl border border-sage-200 bg-white hover:border-primary/40 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-forest-900 placeholder:text-forest-300"
+                      className="w-full px-4 py-3 text-sm rounded-2xl border border-sage-200 bg-white hover:border-forest-500/40 focus:outline-none focus:border-forest-500 focus:ring-4 focus:ring-forest-500/10 transition-all text-forest-900 placeholder:text-forest-300"
                     />
                   </div>
                 </div>
@@ -716,7 +713,7 @@ export default function VisionContent() {
                     placeholder="Company or Institution"
                     value={contactForm.organisation}
                     onChange={e => setContactForm(f => ({ ...f, organisation: e.target.value }))}
-                    className="w-full px-4 py-3 text-sm rounded-2xl border border-sage-200 bg-white hover:border-primary/40 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-forest-900 placeholder:text-forest-300"
+                    className="w-full px-4 py-3 text-sm rounded-2xl border border-sage-200 bg-white hover:border-forest-500/40 focus:outline-none focus:border-forest-500 focus:ring-4 focus:ring-forest-500/10 transition-all text-forest-900 placeholder:text-forest-300"
                   />
                 </div>
 
@@ -725,7 +722,7 @@ export default function VisionContent() {
                   <select
                     value={contactForm.role}
                     onChange={e => setContactForm(f => ({ ...f, role: e.target.value }))}
-                    className="w-full px-4 py-3 text-sm rounded-2xl border border-sage-200 bg-white hover:border-primary/40 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-forest-900 appearance-none cursor-pointer"
+                    className="w-full px-4 py-3 text-sm rounded-2xl border border-sage-200 bg-white hover:border-forest-500/40 focus:outline-none focus:border-forest-500 focus:ring-4 focus:ring-forest-500/10 transition-all text-forest-900 appearance-none cursor-pointer"
                     style={{ backgroundImage: 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' fill=\'none\' viewBox=\'0 0 24 24\' stroke=\'%23a1a1aa\'%3E%3Cpath stroke-linecap=\'round\' stroke-linejoin=\'round\' stroke-width=\'2\' d=\'M19 9l-7 7-7-7\'%3E%3C/path%3E%3C/svg%3E")', backgroundPosition: 'right 16px center', backgroundRepeat: 'no-repeat', backgroundSize: '16px' }}
                   >
                     <option value="" disabled className="text-forest-400">Select your role...</option>
@@ -747,7 +744,7 @@ export default function VisionContent() {
                       : "How can our team help you?"}
                     value={contactForm.message}
                     onChange={e => setContactForm(f => ({ ...f, message: e.target.value }))}
-                    className="w-full px-4 py-3 text-sm rounded-2xl border border-sage-200 bg-white hover:border-primary/40 focus:outline-none focus:border-primary focus:ring-4 focus:ring-primary/10 transition-all text-forest-900 placeholder:text-forest-300 resize-none"
+                    className="w-full px-4 py-3 text-sm rounded-2xl border border-sage-200 bg-white hover:border-forest-500/40 focus:outline-none focus:border-forest-500 focus:ring-4 focus:ring-forest-500/10 transition-all text-forest-900 placeholder:text-forest-300 resize-none"
                   />
                 </div>
 

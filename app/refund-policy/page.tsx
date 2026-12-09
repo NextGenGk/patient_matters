@@ -1,6 +1,8 @@
-import Link from 'next/link';
+import { RotateCcw } from 'lucide-react';
 import Footer from '@/app/components/Footer';
 import Navbar from '@/app/components/Navbar';
+import GradientBackground from '@/components/ui/gradient-backgrounds';
+import { ActionButton } from '@/components/ui/action-button';
 
 export const metadata = {
   title: 'Refund & Cancellation Policy — AuraSutra',
@@ -8,56 +10,116 @@ export const metadata = {
 };
 
 const policies = [
-  'Consultation Not Started: If you cancel the appointment before the consultation begins, you are eligible for a full refund. The refund request must be made within 7 days of cancellation.',
-  'Call Dropped or Technical Failure: If the consultation could not be completed due to technical issues or a dropped call on the platform, you are eligible for a full refund or a free reschedule.',
-  'Consultation Completed: Once the teleconsultation is completed and the service is delivered, no refunds will be provided.',
-  'Doctor No-Show: If the doctor does not join the call within 10 minutes of the scheduled time, an automatic full refund will be triggered.',
-  'Patient Cancellation > 2 Hours Before: If you cancel the appointment more than 2 hours before the scheduled time, a full refund will be provided.',
-  'Patient Cancellation < 2 Hours Before: If you cancel the appointment less than 2 hours before the scheduled time, a 50% refund will be provided, as the doctor\'s time was blocked.',
-  'Refund Processing Timeline: Approved refunds will take 5-7 business days to be processed and credited back to the original payment method.',
+  {
+    title: 'Consultation Not Started',
+    body: 'If you cancel the appointment before the consultation begins, you are eligible for a full refund. The refund request must be made within 7 days of cancellation.',
+  },
+  {
+    title: 'Call Dropped or Technical Failure',
+    body: 'If the consultation could not be completed due to technical issues or a dropped call on the platform, you are eligible for a full refund or a free reschedule.',
+  },
+  {
+    title: 'Consultation Completed',
+    body: 'Once the teleconsultation is completed and the service is delivered, no refunds will be provided.',
+  },
+  {
+    title: 'Doctor No-Show',
+    body: 'If the doctor does not join the call within 10 minutes of the scheduled time, an automatic full refund will be triggered.',
+  },
+  {
+    title: 'Patient Cancellation > 2 Hours Before',
+    body: 'If you cancel the appointment more than 2 hours before the scheduled time, a full refund will be provided.',
+  },
+  {
+    title: 'Patient Cancellation < 2 Hours Before',
+    body: "If you cancel the appointment less than 2 hours before the scheduled time, a 50% refund will be provided, as the doctor's time was blocked.",
+  },
+  {
+    title: 'Refund Processing Timeline',
+    body: 'Approved refunds will take 5-7 business days to be processed and credited back to the original payment method.',
+  },
 ];
 
 export default function RefundPolicyPage() {
   return (
-    <div style={{ background: 'var(--sage-50)', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="min-h-screen flex flex-col bg-surface text-forest-900">
       <Navbar />
-      {/* Hero — light green */}
-      <div style={{ background: 'var(--sage-100)', borderBottom: '1px solid var(--sage-200)' }} className="px-4 sm:px-6 py-10 sm:py-14">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl" style={{ color: 'var(--forest-900)' }}>
+
+      {/* Hero Header matching app UI/UX */}
+      <section className="relative overflow-hidden border-b border-sage-200/80 bg-white py-14 sm:py-20">
+        <GradientBackground />
+        <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white/50 to-transparent pointer-events-none" />
+
+        <div className="relative z-10 max-w-[1280px] mx-auto px-6 md:px-12 text-center">
+          <span className="pill-badge mb-4 inline-block border border-sage-200 bg-white/80 backdrop-blur-sm text-forest-700 text-xs font-bold tracking-wider">
+            REFUND &amp; CANCELLATION POLICY
+          </span>
+          <h1
+            className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold leading-[1.12] tracking-[-0.02em] text-forest-900 mb-3"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
             Refund &amp; Cancellation Policy
           </h1>
-          <p style={{ color: 'var(--forest-500)' }} className="mt-3 text-sm">Last updated on 10-04-2026</p>
+          <p className="text-sm sm:text-base font-medium text-forest-700/80">
+            Last updated on 10-04-2026
+          </p>
         </div>
-      </div>
+      </section>
 
       {/* Content */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1 w-full">
-        <div className="bg-white rounded-2xl p-5 sm:p-8 md:p-10 shadow-sm border" style={{ borderColor: 'var(--sage-200)' }}>
-
-          <p style={{ color: 'var(--forest-900)', opacity: 0.8 }} className="leading-relaxed mb-4 sm:mb-6 text-sm sm:text-base">
-            AuraSutra believes in helping its customers as far as possible, and has therefore a liberal cancellation policy.
-            Under this policy:
-          </p>
-
-          <ul className="space-y-4 sm:space-y-5">
-            {policies.map((policy, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--forest-500)' }} />
-                <p style={{ color: 'var(--forest-900)', opacity: 0.8 }} className="leading-relaxed text-sm sm:text-base">{policy}</p>
-              </li>
-            ))}
-          </ul>
-
-          <div className="mt-6 sm:mt-8 pt-5 sm:pt-6 border-t" style={{ borderColor: 'var(--sage-200)' }}>
-            <p style={{ color: 'var(--forest-900)', opacity: 0.7 }} className="text-sm">
-              For any refund or cancellation queries, please{' '}
-              <Link href="/contact" style={{ color: 'var(--forest-500)' }} className="hover:underline">contact us</Link>.
+      <main className="flex-1 w-full py-12 sm:py-16">
+        <div className="max-w-[1280px] mx-auto px-6 md:px-12">
+          <div className="rounded-[2rem] border border-sage-200/90 bg-white p-6 sm:p-10 shadow-[0_1px_2px_rgba(10,46,26,0.04),0_20px_50px_-24px_rgba(16,185,129,0.18)]">
+            <p className="mb-8 text-base sm:text-lg leading-relaxed text-forest-800/85 max-w-3xl">
+              AuraSutra believes in helping its customers as far as possible, and has therefore a liberal cancellation policy. Under this policy:
             </p>
-          </div>
 
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-5 sm:gap-6">
+              {policies.map((policy, idx) => (
+                <section
+                  key={policy.title}
+                  className="rounded-2xl border border-sage-200/80 bg-sage-50/50 p-6 transition-colors hover:border-forest-400/50 hover:bg-sage-50/80"
+                >
+                  <div className="flex items-center gap-3 mb-3">
+                    <span
+                      className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-sage-200 bg-white text-xs font-bold text-forest-700"
+                      style={{ fontFamily: 'ui-monospace, SFMono-Regular, monospace' }}
+                    >
+                      {String(idx + 1).padStart(2, '0')}
+                    </span>
+                    <h2 className="text-base sm:text-lg font-bold text-forest-900">
+                      {policy.title}
+                    </h2>
+                  </div>
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-forest-800/85">
+                    {policy.body}
+                  </p>
+                </section>
+              ))}
+            </div>
+
+            {/* Bottom Support Strip */}
+            <div className="mt-8 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-sage-200/80 bg-[#f6fbf8] px-6 py-5">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-forest-900">
+                  Have a refund or cancellation query?
+                </h2>
+                <p className="text-sm text-forest-700/80">
+                  Our support team is available Monday – Saturday, 9:00 AM – 6:00 PM IST.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <ActionButton href="/contact">
+                  Contact Support
+                </ActionButton>
+                <ActionButton href="/" variant="secondary">
+                  Back to Home
+                </ActionButton>
+              </div>
+            </div>
+          </div>
         </div>
-      </div>
+      </main>
 
       <Footer />
     </div>

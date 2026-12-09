@@ -1,6 +1,8 @@
-import Link from 'next/link';
+import { FileText, ShieldCheck } from 'lucide-react';
 import Footer from '@/app/components/Footer';
 import Navbar from '@/app/components/Navbar';
+import GradientBackground from '@/components/ui/gradient-backgrounds';
+import { ActionButton } from '@/components/ui/action-button';
 
 export const metadata = {
   title: 'Terms & Conditions — AuraSutra',
@@ -25,53 +27,112 @@ const terms = [
 
 export default function TermsPage() {
   return (
-    <div style={{ background: 'var(--sage-50)', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="min-h-screen flex flex-col bg-surface text-forest-900">
       <Navbar />
-      {/* Hero — light green */}
-      <div style={{ background: 'var(--sage-100)', borderBottom: '1px solid var(--sage-200)' }} className="px-4 sm:px-6 py-10 sm:py-14">
-        <div className="max-w-4xl mx-auto">
-          <h1 className="font-display text-3xl sm:text-4xl md:text-5xl" style={{ color: 'var(--forest-900)' }}>
+
+      {/* Hero Header matching app UI/UX */}
+      <section className="relative overflow-hidden border-b border-sage-200/80 bg-white py-14 sm:py-20">
+        <GradientBackground />
+        <div className="absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-white/50 to-transparent pointer-events-none" />
+
+        <div className="relative z-10 max-w-[1280px] mx-auto px-6 md:px-12 text-center">
+          <span className="pill-badge mb-4 inline-block border border-sage-200 bg-white/80 backdrop-blur-sm text-forest-700 text-xs font-bold tracking-wider">
+            TERMS &amp; CONDITIONS
+          </span>
+          <h1
+            className="text-4xl sm:text-5xl lg:text-[3.5rem] font-bold leading-[1.12] tracking-[-0.02em] text-forest-900 mb-3"
+            style={{ fontFamily: 'var(--font-display)' }}
+          >
             Terms &amp; Conditions
           </h1>
-          <p style={{ color: 'var(--forest-500)' }} className="mt-3 text-sm">Last updated on 10-04-2026</p>
+          <p className="text-sm sm:text-base font-medium text-forest-700/80">
+            Last updated on 10-04-2026
+          </p>
         </div>
-      </div>
+      </section>
 
       {/* Content */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6 py-8 sm:py-12 flex-1 w-full">
-        <div className="bg-white rounded-2xl p-5 sm:p-8 md:p-10 shadow-sm border" style={{ borderColor: 'var(--sage-200)' }}>
+      <main className="flex-1 w-full py-12 sm:py-16">
+        <div className="max-w-[1280px] mx-auto px-6 md:px-12">
+          <div className="rounded-[2rem] border border-sage-200/90 bg-white p-6 sm:p-10 shadow-[0_1px_2px_rgba(10,46,26,0.04),0_20px_50px_-24px_rgba(16,185,129,0.18)]">
+            <div className="space-y-4 mb-8 text-sm sm:text-base leading-relaxed text-forest-800/85 max-w-4xl">
+              <p>
+                These Terms and Conditions, along with privacy policy or other terms (&quot;Terms&quot;) constitute a binding
+                agreement by and between <strong className="text-forest-900">ABEER KAPOOR</strong> (&quot;Website Owner&quot; or &quot;we&quot; or &quot;us&quot; or &quot;our&quot;) and you
+                (&quot;you&quot; or &quot;your&quot;) and relate to your use of our website, goods (as applicable) or services (as applicable) (collectively, &quot;Services&quot;).
+              </p>
+              <p>
+                By using our website and availing the Services, you agree that you have read and accepted these Terms
+                (including the Privacy Policy). We reserve the right to modify these Terms at any time and without
+                assigning any reason. It is your responsibility to periodically review these Terms to stay informed of updates.
+              </p>
+              <p className="font-semibold text-forest-900">
+                The use of this website or availing of our Services is subject to the following terms of use:
+              </p>
+            </div>
 
-          <p style={{ color: 'var(--forest-900)', opacity: 0.8 }} className="leading-relaxed mb-4 sm:mb-6 text-sm sm:text-base">
-            These Terms and Conditions, along with privacy policy or other terms (&quot;Terms&quot;) constitute a binding
-            agreement by and between <strong>ABEER KAPOOR</strong> (&quot;Website Owner&quot; or &quot;we&quot; or &quot;us&quot; or &quot;our&quot;) and you
-            (&quot;you&quot; or &quot;your&quot;) and relate to your use of our website, goods (as applicable) or services (as applicable) (collectively, &quot;Services&quot;).
-          </p>
-          <p style={{ color: 'var(--forest-900)', opacity: 0.8 }} className="leading-relaxed mb-4 sm:mb-6 text-sm sm:text-base">
-            By using our website and availing the Services, you agree that you have read and accepted these Terms
-            (including the Privacy Policy). We reserve the right to modify these Terms at any time and without
-            assigning any reason. It is your responsibility to periodically review these Terms to stay informed of updates.
-          </p>
-          <p style={{ color: 'var(--forest-900)', opacity: 0.8 }} className="leading-relaxed mb-4 sm:mb-6 text-sm sm:text-base">
-            The use of this website or availing of our Services is subject to the following terms of use:
-          </p>
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 sm:gap-5">
+              {terms.map((term, i) => (
+                <div
+                  key={i}
+                  className="flex items-start gap-3.5 rounded-2xl border border-sage-200/80 bg-sage-50/50 p-5 transition-colors hover:border-forest-400/50 hover:bg-sage-50/80"
+                >
+                  <span
+                    className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full border border-sage-200 bg-white text-xs font-bold text-forest-700"
+                    style={{ fontFamily: 'ui-monospace, SFMono-Regular, monospace' }}
+                  >
+                    {String(i + 1).padStart(2, '0')}
+                  </span>
+                  <p className="text-sm sm:text-[15px] leading-relaxed text-forest-800/85">
+                    {term}
+                  </p>
+                </div>
+              ))}
+            </div>
 
-          <ul className="space-y-3 sm:space-y-4">
-            {terms.map((term, i) => (
-              <li key={i} className="flex gap-3">
-                <span className="mt-1.5 w-2 h-2 rounded-full shrink-0" style={{ background: 'var(--forest-500)' }} />
-                <p style={{ color: 'var(--forest-900)', opacity: 0.8 }} className="leading-relaxed text-sm sm:text-base">{term}</p>
-              </li>
-            ))}
-          </ul>
+            {/* Grievance Officer */}
+            <div className="mt-8 rounded-2xl border border-sage-200/90 bg-sage-50/80 p-6">
+              <div className="flex items-center gap-2.5 mb-2">
+                <ShieldCheck className="w-5 h-5 text-forest-600 shrink-0" />
+                <h2 className="text-base sm:text-lg font-bold text-forest-900">
+                  Grievance Officer
+                </h2>
+              </div>
+              <p className="text-sm sm:text-[15px] leading-relaxed text-forest-800/85">
+                In compliance with the Telemedicine Practice Guidelines 2020 and the Information Technology Act, 2000, any grievances or complaints regarding the platform may be addressed to the Grievance Officer:{' '}
+                <strong className="text-forest-900">Abeer Kapoor</strong>, Email:{' '}
+                <a
+                  href="mailto:grievance@aurasutra.org"
+                  className="font-semibold text-forest-700 underline underline-offset-2 hover:text-forest-900"
+                >
+                  grievance@aurasutra.org
+                </a>
+                . We will acknowledge receipt of your complaint within 48 hours and resolve it within 30 days.
+              </p>
+            </div>
 
-          <div className="mt-8 p-4 border rounded-xl" style={{ borderColor: 'var(--sage-200)', background: 'var(--sage-50)' }}>
-            <h2 className="text-base sm:text-lg font-bold mb-2" style={{ color: 'var(--forest-700)' }}>Grievance Officer</h2>
-            <p style={{ color: 'var(--forest-900)', opacity: 0.8 }} className="leading-relaxed text-sm sm:text-base">
-              In compliance with the Telemedicine Practice Guidelines 2020 and the Information Technology Act, 2000, any grievances or complaints regarding the platform may be addressed to the Grievance Officer: <strong>Abeer Kapoor</strong>, Email: <a href="mailto:grievance@aurasutra.org" className="font-semibold underline" style={{ color: 'var(--forest-600)' }}>grievance@aurasutra.org</a>. We will acknowledge receipt of your complaint within 48 hours and resolve it within 30 days.
-            </p>
+            {/* Bottom Support Strip */}
+            <div className="mt-6 flex flex-col sm:flex-row items-center justify-between gap-4 rounded-2xl border border-sage-200/80 bg-[#f6fbf8] px-6 py-5">
+              <div>
+                <h2 className="text-base sm:text-lg font-bold text-forest-900">
+                  Need clarification on our terms?
+                </h2>
+                <p className="text-sm text-forest-700/80">
+                  Reach out to our support team anytime.
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-3">
+                <ActionButton href="/contact">
+                  Contact Support
+                </ActionButton>
+                <ActionButton href="/" variant="secondary">
+                  Back to Home
+                </ActionButton>
+              </div>
+            </div>
           </div>
         </div>
-      </div>
+      </main>
 
       <Footer />
     </div>

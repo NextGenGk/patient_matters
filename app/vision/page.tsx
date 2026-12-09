@@ -9,7 +9,7 @@ export const metadata = {
 
 export default function VisionPage() {
   return (
-    <div style={{ background: 'var(--sage-50)', minHeight: '100vh', display: 'flex', flexDirection: 'column' }}>
+    <div className="min-h-screen flex flex-col bg-surface text-forest-900">
       <VisionNavbar />
       <VisionContent />
       <Footer />

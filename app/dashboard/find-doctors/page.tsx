@@ -485,7 +485,7 @@ export default function FindDoctorsPage() {
 
           {/* Results label */}
           <div className="flex flex-wrap items-center justify-between gap-2 mb-6">
-            <h2 className="headline-md" style={{ fontFamily: "'Newsreader', serif", fontSize: '1.25rem' }}>
+            <h2 className="headline-md text-forest-900">
               <TranslatedText>All Practitioners</TranslatedText>
             </h2>
             <span className="label-md" style={{ color: 'var(--on-surface-muted)' }}>

@@ -24,7 +24,7 @@ export default function RootLayout({
         <link rel="preconnect" href="https://fonts.googleapis.com" />
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="anonymous" />
         <link
-          href="https://fonts.googleapis.com/css2?family=DM+Serif+Display:ital@0;1&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Noto+Sans+Devanagari:wght@100..900&display=swap"
+          href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
           rel="stylesheet"
         />
         <script src="https://checkout.razorpay.com/v1/checkout.js" async />
@@ -36,7 +36,7 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-title" content="aurasutra" />
         <meta name="mobile-web-app-capable" content="yes" />
       </head>
-      <body style={{ fontFamily: "'DM Sans', 'Noto Sans Devanagari', system-ui, sans-serif" }}>
+      <body style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
         <ClerkProvider appearance={{
           variables: { 
             colorPrimary: '#22854a',
@@ -56,7 +56,7 @@ export default function RootLayout({
               padding: '2rem'
             },
             headerTitle: {
-              fontFamily: "'DM Serif Display', serif",
+              fontFamily: "'DM Sans', sans-serif",
               fontSize: '1.75rem',
               color: '#0a2e1a'
             },
@@ -78,11 +78,11 @@ export default function RootLayout({
             },
             formFieldLabel: {
               color: '#0a2e1a',
-              fontWeight: '600'
+              fontWeight: '500'
             },
             footerActionLink: {
               color: '#22854a',
-              fontWeight: '600'
+              fontWeight: '500'
             },
             dividerLine: {
               backgroundColor: '#e4f5ec'

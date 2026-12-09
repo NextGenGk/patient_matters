@@ -32,23 +32,29 @@ Text & surface tokens:
 ## Typography
 
 Font families:
-- Display: `DM Serif Display`, Georgia, serif
-- Body: `DM Sans`, `Noto Sans Devanagari`, system-ui, sans-serif
+- Primary (Headings & Body): `DM Sans`, `Noto Sans Devanagari`, system-ui, sans-serif
+- Optional Display Serif: `DM Serif Display`, Georgia, serif
 
 Base styles:
 - `body`: `font-size: 16px`, `line-height: 1.6`
-- `h1..h6`: `font-family: var(--font-display)`, `line-height: 1.15`, `letter-spacing: -0.01em`
+- `h1`: `clamp(2.25rem, 4.5vw, 3.5rem)`, `font-weight: 700`, `line-height: 1.12`
+- `h2`: `clamp(1.75rem, 3vw, 2.5rem)`, `font-weight: 700`, `line-height: 1.18`
+- `h3`: `clamp(1.25rem, 2vw, 1.5rem)`, `font-weight: 600`, `line-height: 1.28`
+- `h4`: `1.125rem`, `font-weight: 600`, `line-height: 1.35`
+- `h5`: `1rem`, `font-weight: 600`, `line-height: 1.4`
+- `h6`: `0.875rem`, `font-weight: 600`, `line-height: 1.45`
+- `p`: `1rem`, `line-height: 1.65`
 
 Scale classes:
-- `.display-lg`: clamp(2.5rem, 6vw, 4.5rem)
-- `.display-md`: clamp(2rem, 4vw, 3rem)
-- `.headline-lg`: clamp(1.5rem, 3vw, 2.25rem)
-- `.headline-md`: 1.375rem
-- `.title-lg`: 1.0625rem
+- `.display-lg`: clamp(2.5rem, 5vw, 4rem)
+- `.display-md`: clamp(2rem, 3.8vw, 3rem)
+- `.headline-lg`: clamp(1.625rem, 3vw, 2.25rem)
+- `.headline-md`: clamp(1.25rem, 2vw, 1.5rem)
+- `.title-lg`: 1.125rem
 - `.body-lg`: 1rem
 - `.body-md`: 0.875rem
 - `.label-lg`: 0.8125rem
-- `.label-md`: 0.6875rem
+- `.label-md`: 0.75rem
 
 ## Radius & shadows
 

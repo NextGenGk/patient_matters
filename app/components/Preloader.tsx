@@ -132,7 +132,7 @@ export default function Preloader() {
                   color: 'var(--outline)', 
                   letterSpacing: '5px', 
                   textTransform: 'uppercase',
-                  fontWeight: 600,
+                  fontWeight: 500,
                   opacity: 0.7
                 }}>
                   {portalLabel}
