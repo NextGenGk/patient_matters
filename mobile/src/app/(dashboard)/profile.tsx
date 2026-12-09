@@ -1,7 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Modal , RefreshControl } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Modal, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { User, Camera, ChevronRight, X, Globe, Check, LogOut } from 'lucide-react-native';
+import * as WebBrowser from 'expo-web-browser';
+import { User, Camera, ChevronRight, X, Globe, Check, LogOut, Info, Lock, FileText, RotateCcw, ShieldAlert, Mail, ExternalLink } from 'lucide-react-native';
 import { Stack, useRouter } from 'expo-router';
 import { fetchWithAuth } from '../../lib/fetchWithAuth';
 import { registerPushNotifications } from '../../lib/pushNotifications';
@@ -94,6 +95,15 @@ export default function ProfilePage() {
   const [showGenderPicker, setShowGenderPicker] = useState(false);
   const [showBloodGroupPicker, setShowBloodGroupPicker] = useState(false);
   const [showLanguagePicker, setShowLanguagePicker] = useState(false);
+  const [showAboutModal, setShowAboutModal] = useState(false);
+
+  const ABOUT_APP_PAGES = [
+    { label: 'Privacy Policy', url: 'https://www.aurasutra.org/privacy-policy', icon: Lock },
+    { label: 'Terms & Conditions', url: 'https://www.aurasutra.org/terms-and-conditions', icon: FileText },
+    { label: 'Refunds', url: 'https://www.aurasutra.org/refund-policy', icon: RotateCcw },
+    { label: 'Disclaimer', url: 'https://www.aurasutra.org/disclaimer', icon: ShieldAlert },
+    { label: 'Contact', url: 'https://www.aurasutra.org/contact', icon: Mail },
+  ];
   const [signingOut, setSigningOut] = useState(false);
   
   const GENDER_OPTIONS = ['Male', 'Female', 'Non-binary', 'Prefer not to say'];
@@ -371,33 +381,50 @@ export default function ProfilePage() {
 
           {/* Group: Preferences */}
           <Text style={styles.groupHeader}><TranslatedText>PREFERENCES</TranslatedText></Text>
-          <TouchableOpacity 
-            style={{ 
-              flexDirection: 'row', 
-              alignItems: 'center', 
-              justifyContent: 'space-between',
-              backgroundColor: COLORS.white, 
-              marginHorizontal: 16, 
-              borderRadius: 12, 
-              paddingVertical: 12, 
-              paddingHorizontal: 16, 
-              marginBottom: 20 
-            }} 
-            onPress={() => setShowLanguagePicker(true)}
-          >
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
-              <Globe size={18} color={COLORS.text} />
-              <Text style={{ fontSize: 15, fontFamily: FONTS.medium, color: COLORS.text }}>
-                <TranslatedText>App Language</TranslatedText>
-              </Text>
-            </View>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
-              <Text style={{ fontSize: 15, fontFamily: FONTS.regular, color: COLORS.gray }}>
-                {localeInfo.native}
-              </Text>
+          <View style={styles.cardGroup}>
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingVertical: 14,
+                paddingHorizontal: 16,
+              }}
+              onPress={() => setShowLanguagePicker(true)}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Globe size={18} color={COLORS.text} />
+                <Text style={{ fontSize: 15, fontFamily: FONTS.medium, color: COLORS.text }}>
+                  <TranslatedText>App Language</TranslatedText>
+                </Text>
+              </View>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+                <Text style={{ fontSize: 15, fontFamily: FONTS.regular, color: COLORS.gray }}>
+                  {localeInfo.native}
+                </Text>
+                <ChevronRight size={16} color={COLORS.lightGray} />
+              </View>
+            </TouchableOpacity>
+            <View style={styles.divider} />
+            <TouchableOpacity
+              style={{
+                flexDirection: 'row',
+                alignItems: 'center',
+                justifyContent: 'space-between',
+                paddingVertical: 14,
+                paddingHorizontal: 16,
+              }}
+              onPress={() => setShowAboutModal(true)}
+            >
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
+                <Info size={18} color={COLORS.text} />
+                <Text style={{ fontSize: 15, fontFamily: FONTS.medium, color: COLORS.text }}>
+                  <TranslatedText>About the App</TranslatedText>
+                </Text>
+              </View>
               <ChevronRight size={16} color={COLORS.lightGray} />
-            </View>
-          </TouchableOpacity>
+            </TouchableOpacity>
+          </View>
 
           {/* Terms & Actions */}
           <View style={styles.footer}>
@@ -511,6 +538,48 @@ export default function ProfilePage() {
         </TouchableOpacity>
       </Modal>
 
+      <Modal
+        visible={showAboutModal}
+        transparent
+        animationType="slide"
+        onRequestClose={() => setShowAboutModal(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <SafeAreaView edges={['bottom']} style={styles.pickerModal}>
+            <View style={styles.modalHandle} />
+            <Text style={styles.pickerTitle}><TranslatedText>About the App</TranslatedText></Text>
+            <ScrollView style={styles.languageList} showsVerticalScrollIndicator={false}>
+              {ABOUT_APP_PAGES.map((item) => {
+                const IconComp = item.icon;
+                return (
+                  <TouchableOpacity
+                    key={item.url}
+                    style={styles.languageOption}
+                    onPress={() => {
+                      setShowAboutModal(false);
+                      void WebBrowser.openBrowserAsync(item.url, {
+                        presentationStyle: WebBrowser.WebBrowserPresentationStyle.AUTOMATIC,
+                      });
+                    }}
+                  >
+                    <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+                      <IconComp size={18} color={COLORS.text} />
+                      <Text style={styles.languageNative}>
+                        <TranslatedText>{item.label}</TranslatedText>
+                      </Text>
+                    </View>
+                    <ExternalLink size={16} color={COLORS.gray} />
+                  </TouchableOpacity>
+                );
+              })}
+            </ScrollView>
+            <TouchableOpacity style={styles.pickerCancel} onPress={() => setShowAboutModal(false)}>
+              <Text style={styles.pickerCancelText}><TranslatedText>Close</TranslatedText></Text>
+            </TouchableOpacity>
+          </SafeAreaView>
+        </View>
+      </Modal>
+
     </SafeAreaView>
   );
 }
@@ -601,7 +670,7 @@ const styles = StyleSheet.create({
 
   // Modal
   modalOverlay: { flex: 1, backgroundColor: 'rgba(0,0,0,0.5)', justifyContent: 'flex-end' },
-  pickerModal: { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, padding: 24, alignItems: 'center', paddingBottom: 40 },
+  pickerModal: { backgroundColor: COLORS.white, borderTopLeftRadius: 24, borderTopRightRadius: 24, paddingVertical: 20, paddingHorizontal: 16, alignItems: 'center', paddingBottom: 36 },
   pickerTitle: { fontSize: 18, fontFamily: FONTS.bold, color: COLORS.text, marginBottom: 20 },
   pickerOption: { paddingVertical: 12, width: '100%', alignItems: 'center', borderBottomWidth: 1, borderBottomColor: COLORS.background },
   pickerOptionText: { fontSize: 16, color: COLORS.text, fontFamily: FONTS.medium },

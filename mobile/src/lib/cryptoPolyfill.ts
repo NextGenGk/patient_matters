@@ -1,4 +1,10 @@
-import CryptoJS from 'crypto-js';
+let CryptoJS: any = null;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  CryptoJS = require('crypto-js');
+} catch {
+  // Keep startup alive in builds where crypto-js is not bundled.
+}
 
 // Safe property definer that never throws if a global property is non-writable / getter-only (e.g. Hermes globalThis.expo)
 function safeDefine(target: any, prop: string, value: any): void {
@@ -58,6 +64,9 @@ const mockExpoCrypto = {
     data: string,
     options?: { encoding?: 'hex' | 'base64' }
   ): Promise<string> {
+    if (!CryptoJS) {
+      throw new Error('crypto-js is unavailable; cannot compute digest');
+    }
     const alg = (algorithm || '').toUpperCase().replace('-', '');
     let hash: any;
     if (alg === 'SHA1') hash = CryptoJS.SHA1(data);
@@ -99,7 +108,10 @@ const mockExpoCrypto = {
     return cryptoFallback.randomUUID();
   },
 
-  async digestAsync(algorithm: string, data: ArrayBuffer): Promise<ArrayBuffer> {
+  async digestAsync(_algorithm: string, data: ArrayBuffer): Promise<ArrayBuffer> {
+    if (!CryptoJS) {
+      throw new Error('crypto-js is unavailable; cannot compute digest');
+    }
     const bytes = new Uint8Array(data);
     let binary = '';
     for (let i = 0; i < bytes.length; i++) binary += String.fromCharCode(bytes[i]);

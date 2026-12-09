@@ -1,9 +1,17 @@
 let expoAudio: any = null;
-try {
-  // eslint-disable-next-line @typescript-eslint/no-require-imports
-  expoAudio = require('expo-audio');
-} catch (e) {
-  console.warn('[CallSoundService] expo-audio module not available', e);
+let expoAudioLoadAttempted = false;
+
+function getExpoAudio(): any {
+  if (expoAudioLoadAttempted) return expoAudio;
+  expoAudioLoadAttempted = true;
+  try {
+    // eslint-disable-next-line @typescript-eslint/no-require-imports
+    expoAudio = require('expo-audio');
+  } catch (e) {
+    console.warn('[CallSoundService] expo-audio module not available', e);
+    expoAudio = null;
+  }
+  return expoAudio;
 }
 
 class CallSoundService {
@@ -14,10 +22,11 @@ class CallSoundService {
   private isRinging: boolean = false;
 
   private ensureAudioMode(): Promise<void> {
-    if (!expoAudio?.setAudioModeAsync) return Promise.resolve();
+    const audio = getExpoAudio();
+    if (!audio?.setAudioModeAsync) return Promise.resolve();
     if (!this.audioModeReady) {
       this.audioModeReady = Promise.resolve(
-        expoAudio.setAudioModeAsync({ playsInSilentMode: true })
+        audio.setAudioModeAsync({ playsInSilentMode: true })
       ).catch((err) => {
         console.warn('[CallSoundService] Failed to configure audio mode:', err);
       });
@@ -27,8 +36,9 @@ class CallSoundService {
 
   async startWaitingRing() {
     if (this.isRinging || this.ringPlayer?.playing) return;
+    const audio = getExpoAudio();
 
-    if (!expoAudio?.createAudioPlayer) {
+    if (!audio?.createAudioPlayer) {
       if (!this.moduleWarningShown) {
         this.moduleWarningShown = true;
         console.warn(
@@ -41,7 +51,7 @@ class CallSoundService {
     try {
       await this.ensureAudioMode();
       if (!this.ringPlayer) {
-        this.ringPlayer = expoAudio.createAudioPlayer(
+        this.ringPlayer = audio.createAudioPlayer(
           require('../../assets/sounds/call_ringing.wav')
         );
       }
@@ -75,9 +85,10 @@ class CallSoundService {
     await this.stopWaitingRing();
 
     try {
-      if (expoAudio?.createAudioPlayer) {
+      const audio = getExpoAudio();
+      if (audio?.createAudioPlayer) {
         if (!this.chimePlayer) {
-          this.chimePlayer = expoAudio.createAudioPlayer(
+          this.chimePlayer = audio.createAudioPlayer(
             require('../../assets/sounds/join_chime.wav')
           );
         } else if (this.chimePlayer?.seekTo) {

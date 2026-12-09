@@ -11,7 +11,7 @@ import React, {
 import { ActivityIndicator, Animated, AppState, Image, Modal, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { usePathname, useRouter } from 'expo-router';
 import { useAuth } from '@clerk/expo';
-import { Loader2, Phone, PhoneOff, Video, Volume2 } from 'lucide-react-native';
+import { LoaderCircle, Phone, PhoneOff, Video, Volume2 } from 'lucide-react-native';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { callSoundService } from '../lib/callSoundService';
 import { useNotification } from '../lib/NotificationContext';
@@ -424,7 +424,7 @@ export function CallProvider({ children }: { children: ReactNode }) {
               disabled={busy}
               onPress={() => { void endCall(); }}
             >
-              {busy ? <Loader2 size={16} color={COLORS.danger} /> : <Text style={styles.endText}>End</Text>}
+              {busy ? <LoaderCircle size={16} color={COLORS.danger} /> : <Text style={styles.endText}>End</Text>}
             </TouchableOpacity>
           </View>
         </View>

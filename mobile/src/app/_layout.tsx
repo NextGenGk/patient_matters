@@ -1,3 +1,5 @@
+import 'react-native-gesture-handler';
+import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../lib/cryptoPolyfill';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
 import { ClerkProvider, ClerkLoaded, useAuth } from '@clerk/expo';
@@ -18,7 +20,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { CallProvider } from '../components/CallProvider';
 import { registerPushNotifications, subscribeToPushTokenChanges } from '../lib/pushNotifications';
 import { toMobileNotificationHref } from '../lib/notificationRoute';
-import VoiceSearchDialog from '../components/VoiceSearchDialog';
+import { useVoiceSearchStore } from '../store/voiceSearchStore';
 
 export { ErrorBoundary };
 
@@ -50,8 +52,6 @@ const tokenCache = {
 };
 
 const publishableKey = process.env.EXPO_PUBLIC_CLERK_PUBLISHABLE_KEY;
-
-SplashScreen.setOptions({ duration: 0, fade: false });
 
 function RootLayoutNav() {
   const { isLoaded, isSignedIn, getToken } = useAuth();
@@ -145,12 +145,37 @@ function GlobalStatusBar() {
 }
 
 export default function RootLayout() {
+  const [VoiceSearchDialog, setVoiceSearchDialog] = React.useState<React.ComponentType | null>(null);
+  const voiceSearchVisible = useVoiceSearchStore((s) => s.visible);
   const [fontsLoaded, fontError] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
     DMSans_600SemiBold,
     DMSans_700Bold,
   });
+
+  useEffect(() => {
+    try {
+      SplashScreen.setOptions?.({ duration: 0, fade: false } as any);
+    } catch {
+      // Ignore splash option errors on unsupported runtime/build combinations.
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!voiceSearchVisible || VoiceSearchDialog) return;
+    let mounted = true;
+    import('../components/VoiceSearchDialog')
+      .then((mod) => {
+        if (mounted) setVoiceSearchDialog(() => mod.VoiceSearchDialog);
+      })
+      .catch((err) => {
+        console.warn('[RootLayout] VoiceSearchDialog unavailable:', err);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [voiceSearchVisible, VoiceSearchDialog]);
 
   if (fontError) {
     console.error("Font load error:", fontError);
@@ -182,22 +207,24 @@ export default function RootLayout() {
   }
 
   return (
-    <SafeAreaProvider>
-      <ErrorBoundary>
-        <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-          <ClerkLoaded>
-            <LanguageProvider>
-              <NotificationProvider>
-                <CallProvider>
-                  <RootLayoutNav />
-                  <VoiceSearchDialog />
-                </CallProvider>
-              </NotificationProvider>
-            </LanguageProvider>
-          </ClerkLoaded>
-        </ClerkProvider>
-      </ErrorBoundary>
-      <GlobalStatusBar />
-    </SafeAreaProvider>
+    <GestureHandlerRootView style={{ flex: 1 }}>
+      <SafeAreaProvider>
+        <ErrorBoundary>
+          <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
+            <ClerkLoaded>
+              <LanguageProvider>
+                <NotificationProvider>
+                  <CallProvider>
+                    <RootLayoutNav />
+                    {VoiceSearchDialog ? <VoiceSearchDialog /> : null}
+                  </CallProvider>
+                </NotificationProvider>
+              </LanguageProvider>
+            </ClerkLoaded>
+          </ClerkProvider>
+        </ErrorBoundary>
+        <GlobalStatusBar />
+      </SafeAreaProvider>
+    </GestureHandlerRootView>
   );
 }

@@ -46,6 +46,7 @@ export default function NotificationsPage() {
   const router = useRouter();
   const { notifications, unreadCount, loading, refresh, markAsRead } = useNotificationFeed();
   const [refreshing, setRefreshing] = useState(false);
+  const [failedImages, setFailedImages] = useState<Record<string, boolean>>({});
 
   useFocusEffect(
     useCallback(() => {
@@ -118,7 +119,10 @@ export default function NotificationsPage() {
               );
             // Broadcasts (admin announcements) keep their own attached image.
             const isBroadcast = meta?.kind === 'admin_push';
-            const notificationImage = notification.image_url || meta?.image_url || null;
+            const notificationImage = notification.image_url || meta?.image_url || meta?.avatar_url || null;
+            const showRemoteImage = Boolean(
+              notificationImage && !failedImages[String(notification.notification_id)]
+            );
             // The doctor's photo is only meaningful once the doctor has confirmed
             // the consultation — other appointment updates show no avatar.
             const metaStatus = String(meta?.status || '').toLowerCase();
@@ -126,7 +130,7 @@ export default function NotificationsPage() {
               !isBroadcast &&
               (metaStatus === 'confirmed' ||
                 (isApt && /confirmed/i.test(String(notification.title || ''))));
-            const doctorPic = notificationImage || meta?.avatar_url || null;
+            const doctorPic = notificationImage;
             const doctorSeed = notification.doctor_name || meta?.doctor_name || meta?.did || 'Doctor';
 
             return (
@@ -150,15 +154,28 @@ export default function NotificationsPage() {
                       seed={doctorSeed}
                       style={styles.avatar}
                     />
-                  ) : isBroadcast && notificationImage ? (
-                    <Image source={{ uri: notificationImage }} style={styles.avatar} />
+                  ) : showRemoteImage ? (
+                    <Image
+                      source={{ uri: notificationImage }}
+                      style={styles.avatar}
+                      onError={() =>
+                        setFailedImages(prev => ({
+                          ...prev,
+                          [String(notification.notification_id)]: true,
+                        }))
+                      }
+                    />
+                  ) : isMed ? (
+                    <View style={styles.avatarPlaceholder}>
+                      <MedicineIcon3D size={28} />
+                    </View>
                   ) : (
                     <View style={styles.avatarPlaceholder}>
-                      {isMed ? (
-                        <MedicineIcon3D size={28} />
-                      ) : (
-                        <Text style={styles.avatarText}>{(notification.title || 'N').charAt(0).toUpperCase()}</Text>
-                      )}
+                      <Image
+                        source={require('../../../assets/images/app-icon.png')}
+                        style={styles.logoFallback}
+                        resizeMode="cover"
+                      />
                     </View>
                   )}
                 </View>
@@ -253,8 +270,8 @@ const styles = StyleSheet.create({
   
   avatarContainer: { marginRight: 12 },
   avatar: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.lightGray },
-  avatarPlaceholder: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center' },
-  avatarText: { fontSize: 18, fontFamily: FONTS.bold, color: COLORS.primary },
+  avatarPlaceholder: { width: 48, height: 48, borderRadius: 24, backgroundColor: COLORS.primaryLight, alignItems: 'center', justifyContent: 'center', overflow: 'hidden' },
+  logoFallback: { width: 48, height: 48, borderRadius: 24 },
   
   notificationContent: { flex: 1, justifyContent: 'center', paddingRight: 10 },
   notificationTitle: { fontSize: 15, fontFamily: FONTS.medium, color: COLORS.text, marginBottom: 3 },

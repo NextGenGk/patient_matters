@@ -7,9 +7,17 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
-import { fetch as expoFetch } from 'expo/fetch';
 import { API_BASE_URL, fetchWithAuth } from '../lib/fetchWithAuth';
 import { useAuthToken } from '../hooks/stubs';
+
+let expoFetch: typeof fetch = globalThis.fetch as typeof fetch;
+try {
+  // eslint-disable-next-line @typescript-eslint/no-require-imports
+  const mod = require('expo/fetch');
+  if (mod?.fetch) expoFetch = mod.fetch;
+} catch {
+  // Fall back to global fetch in builds where expo/fetch is unavailable.
+}
 
 export interface FeedNotification {
   notification_id: string;
