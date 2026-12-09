@@ -76,6 +76,12 @@ function statusSubtitle(phase: Phase, durationMillis: number, error: string): st
 
 export function VoiceSearchDialog() {
   const visible = useVoiceSearchStore((s) => s.visible);
+  if (!visible) return null;
+  return <VoiceSearchDialogContent />;
+}
+
+function VoiceSearchDialogContent() {
+  const visible = true;
   const closeStore = useVoiceSearchStore((s) => s.close);
   const router = useRouter();
   const insets = useSafeAreaInsets();
