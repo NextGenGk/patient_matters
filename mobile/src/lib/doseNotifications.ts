@@ -1,5 +1,5 @@
 import { Platform } from 'react-native';
-import { ensurePushChannel } from './notificationChannels';
+import { ensurePushChannel, isExpoGo } from './notificationChannels';
 
 // Local, on-device reminders for medication doses. Scheduling is a rolling
 // window (not the whole prescription) because iOS caps scheduled local
@@ -57,7 +57,7 @@ export async function configureDoseNotifications() {
     }),
   });
 
-  if (Platform.OS === 'android') {
+  if (Platform.OS === 'android' && !isExpoGo) {
     try {
       await n.setNotificationChannelAsync(CHANNEL_ID, {
         name: 'Medication Reminders',
@@ -87,7 +87,7 @@ export async function ensureNotificationPermission(): Promise<boolean> {
   if (!n) return false;
 
   try {
-    if (Platform.OS === 'android') {
+    if (Platform.OS === 'android' && !isExpoGo) {
       await n.setNotificationChannelAsync(CHANNEL_ID, {
         name: 'Medication Reminders',
         importance: n.AndroidImportance.MAX,
@@ -163,7 +163,7 @@ async function scheduleWithFallback(
       trigger: {
         type: n.SchedulableTriggerInputTypes.DATE,
         date: targetDate,
-        channelId: CHANNEL_ID,
+        ...(isExpoGo ? {} : { channelId: CHANNEL_ID }),
       },
     });
   } catch {
@@ -174,7 +174,7 @@ async function scheduleWithFallback(
       trigger: {
         type: n.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds,
-        channelId: CHANNEL_ID,
+        ...(isExpoGo ? {} : { channelId: CHANNEL_ID }),
       },
     });
   }
@@ -296,7 +296,7 @@ export async function scheduleSnoozeNotification(
         data: { url: DOSE_TAP_URL, adherenceId: record.adherence_id, snoozed: true },
       },
       trigger: {
-        channelId: CHANNEL_ID,
+        ...(isExpoGo ? {} : { channelId: CHANNEL_ID }),
       } as any,
     }).catch(() => {});
 

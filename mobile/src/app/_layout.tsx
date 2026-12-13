@@ -20,6 +20,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { CallProvider } from '../components/CallProvider';
 import { registerPushNotifications, subscribeToPushTokenChanges } from '../lib/pushNotifications';
 import { toMobileNotificationHref } from '../lib/notificationRoute';
+import { isExpoGo } from '../lib/notificationChannels';
 import { useVoiceSearchStore } from '../store/voiceSearchStore';
 
 export { ErrorBoundary };
@@ -155,6 +156,7 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
+    if (isExpoGo) return;
     try {
       SplashScreen.setOptions?.({ duration: 0, fade: false } as any);
     } catch {

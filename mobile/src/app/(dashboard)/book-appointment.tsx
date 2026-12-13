@@ -18,7 +18,7 @@ const COLORS = {
   text: '#030315',        // Dark Navy/Black
   background: '#F2F1F0',  // Light Gray/Off-white
   white: '#FFFFFF',
-  gray: '#9CA3AF',
+  gray: '#4B5563',
   lightGray: '#E5E7EB',
 };
 
