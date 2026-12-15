@@ -123,13 +123,10 @@ export default function AppointmentsPage() {
     }
   }, [showAlert, token, uid]);
 
-  // Poll for appointment updates and unread chat messages.
+  // Refresh on mount/uid change only (no polling; avoids DB/egress pressure).
   useEffect(() => {
     if (!uid) return;
-    const pollInterval = setInterval(() => {
-      void fetchAppointments(true);
-    }, 15000);
-    return () => clearInterval(pollInterval);
+    void fetchAppointments(true);
   }, [fetchAppointments, uid]);
 
   useFocusEffect(

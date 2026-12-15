@@ -223,13 +223,9 @@ export default function AppointmentChatScreen() {
     }
   }, [aid, token]);
 
-  // Initial fetch and real-time polling (simulating WebSocket fallback across devices)
+  // Initial fetch; refresh on focus (no constant polling).
   useEffect(() => {
     void fetchMessages(true);
-    pollTimerRef.current = setInterval(() => {
-      void fetchMessages(false);
-    }, 2500);
-
     return () => {
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     };

@@ -44,11 +44,9 @@ export default function BottomNav() {
     };
 
     const initialTimer = setTimeout(checkUnread, 1500);
-    const interval = setInterval(checkUnread, 30000);
     return () => {
       isMounted = false;
       clearTimeout(initialTimer);
-      clearInterval(interval);
     };
   }, [token, pathname]);
 
