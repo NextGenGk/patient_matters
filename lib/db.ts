@@ -5,15 +5,20 @@ const globalForPostgres = globalThis as unknown as {
 };
 
 const dbUrl = new URL(process.env.DATABASE_URL!);
-const isLocalDb = ['localhost', '127.0.0.1', '::1'].includes(dbUrl.hostname);
+const isLocalDb =
+  ['localhost', '127.0.0.1', '::1'].includes(dbUrl.hostname) ||
+  dbUrl.hostname.startsWith('192.168.') ||
+  dbUrl.hostname.startsWith('10.') ||
+  dbUrl.searchParams.get('sslmode') === 'disable';
 
 let host = dbUrl.hostname;
 let port = Number(dbUrl.port) || 5432;
 let username = dbUrl.username;
 
-// Supabase direct connection host (`db.<ref>.supabase.co:5432`) only has IPv6 AAAA DNS records.
+// Supabase CLOUD direct connection host (`db.<ref>.supabase.co:5432`) only has IPv6 AAAA DNS records.
 // Serverless platforms like Vercel (AWS Lambda) do not have outbound IPv6 routing, causing TCP
-// connection attempts to hang until timeout (15000ms+). Automatically use the IPv4 connection pooler.
+// connection attempts to hang until timeout. Auto-rewrite to the IPv4 transaction pooler.
+// (No-op for self-hosted/local URLs.)
 if (host.startsWith('db.') && host.endsWith('.supabase.co')) {
     const projectRef = host.replace(/^db\./, '').replace(/\.supabase\.co$/, '');
     host = 'aws-0-ap-south-1.pooler.supabase.com';
@@ -29,7 +34,7 @@ const sql = globalForPostgres.sql ?? postgres({
     database: dbUrl.pathname.replace(/^\//, ''),
     username,
     password: decodeURIComponent(dbUrl.password),
-    // Local Docker Supabase container does NOT support TLS, cloud requires SSL
+    // Local/self-hosted Docker Supabase does NOT support TLS; cloud requires SSL
     ssl: isLocalDb ? false : { rejectUnauthorized: false },
     // Supabase transaction pooler (port 6543 / PgBouncer) does not support prepared statements
     prepare: false,

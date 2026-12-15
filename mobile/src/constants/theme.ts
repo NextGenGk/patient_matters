@@ -45,7 +45,7 @@ export const COLORS = {
   completeBtnText: '#059669',
   white: '#FFFFFF',
   black: '#030315',
-  gray: '#9CA3AF',
+  gray: '#4B5563',
   lightGray: '#E5E7EB',
 } as const;
 

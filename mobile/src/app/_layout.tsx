@@ -6,6 +6,7 @@ import { ClerkProvider, ClerkLoaded, useAuth } from '@clerk/expo';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, View, Platform, Text, AppState, StatusBar } from 'react-native';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
@@ -20,6 +21,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { CallProvider } from '../components/CallProvider';
 import { registerPushNotifications, subscribeToPushTokenChanges } from '../lib/pushNotifications';
 import { toMobileNotificationHref } from '../lib/notificationRoute';
+import { isExpoGo } from '../lib/notificationChannels';
 import { useVoiceSearchStore } from '../store/voiceSearchStore';
 
 export { ErrorBoundary };
@@ -155,6 +157,7 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
+    if (isExpoGo) return;
     try {
       SplashScreen.setOptions?.({ duration: 0, fade: false } as any);
     } catch {
@@ -181,9 +184,17 @@ export default function RootLayout() {
     console.error("Font load error:", fontError);
   }
 
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync('#048256').catch(() => {});
+  }, []);
+
   if (!fontsLoaded && !fontError) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f6f7f3' }}>
+        <ExpoStatusBar style="light" />
+        {Platform.OS === 'android' && (
+          <StatusBar barStyle="light-content" backgroundColor="#048256" translucent={false} />
+        )}
         <ActivityIndicator size="large" color="#048256" />
       </View>
     );

@@ -11,6 +11,11 @@
       "barStyle": "light-content",
       "backgroundColor": "#048256"
     },
+    "androidStatusBar": {
+      "barStyle": "light-content",
+      "backgroundColor": "#048256",
+      "translucent": false
+    },
     "ios": {
       "icon": "./assets/images/app-icon.png",
       "infoPlist": {

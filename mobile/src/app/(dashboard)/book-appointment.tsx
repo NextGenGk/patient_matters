@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, Platform, StatusBar } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Calendar, Star, Plus, Video, MapPin, CreditCard, CheckCircle2, Clock, AlertCircle } from 'lucide-react-native';
 import { AppDatePickerModal } from '../../components/AppDatePickerModal';
@@ -18,7 +18,7 @@ const COLORS = {
   text: '#030315',        // Dark Navy/Black
   background: '#F2F1F0',  // Light Gray/Off-white
   white: '#FFFFFF',
-  gray: '#9CA3AF',
+  gray: '#4B5563',
   lightGray: '#E5E7EB',
 };
 
@@ -31,6 +31,7 @@ const FONTS = {
 
 export default function BookAppointmentPage() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { did } = useLocalSearchParams();
   const token = useAuthToken();
   const { data: identity } = usePatientIdentity(token);
@@ -240,12 +241,8 @@ if (did) {
         console.warn('Failed to record transaction after appointment creation:', txnErr);
       }
 
-      showAlert(
-        'Booking Confirmed!',
-        'Your appointment has been successfully scheduled.',
-        [{ text: 'View Appointments', onPress: () => router.replace('/appointments') }],
-        'success'
-      );
+      showToast('Booking confirmed! Your appointment has been scheduled.', 'success');
+      router.replace('/appointments');
     } catch (e: any) {
       console.error('Finalize booking exception:', e);
       showAlert('Booking Error', e?.message || 'An error occurred while finalizing your appointment booking.');
@@ -536,8 +533,19 @@ if (did) {
       </View>
 
       {/* Razorpay web checkout */}
-      <Modal visible={showPaymentModal} animationType="slide" onRequestClose={() => setShowPaymentModal(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.white }} edges={['top', 'bottom']}>
+      <Modal
+        visible={showPaymentModal}
+        animationType="slide"
+        statusBarTranslucent={false}
+        onRequestClose={() => setShowPaymentModal(false)}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.white }} edges={['bottom', 'left', 'right']}>
+          {Platform.OS === 'android' && (
+            <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} translucent={false} />
+          )}
+          {insets.top > 0 && (
+            <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />
+          )}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
             <Text style={{ fontSize: 16, fontFamily: FONTS.bold, color: COLORS.text }}>Complete Payment</Text>
             <TouchableOpacity onPress={() => { setShowPaymentModal(false); setPendingOrder(null); }}>

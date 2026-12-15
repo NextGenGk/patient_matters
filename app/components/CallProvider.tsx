@@ -261,16 +261,13 @@ export function CallProvider({ children }: { children: ReactNode }) {
       return;
     }
     void refresh();
-    const delayMs = session?.status === 'ringing' || session?.status === 'active' ? 2000 : 15000;
-    const interval = window.setInterval(() => {
-      if (!document.hidden) void refresh();
-    }, delayMs);
-    const onVisible = () => {
-      if (!document.hidden) void refresh();
-    };
+    // No constant polling: refresh on focus/visibility and when a call is actively ringing/active.
+    const delayMs = session?.status === 'ringing' || session?.status === 'active' ? 5000 : null;
+    const interval = delayMs ? window.setInterval(() => { if (!document.hidden) void refresh(); }, delayMs) : null;
+    const onVisible = () => { if (!document.hidden) void refresh(); };
     document.addEventListener('visibilitychange', onVisible);
     return () => {
-      window.clearInterval(interval);
+      if (interval) window.clearInterval(interval);
       document.removeEventListener('visibilitychange', onVisible);
     };
   }, [refresh, session?.status, stopRingtone, token]);
