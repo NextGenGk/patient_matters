@@ -10,7 +10,7 @@ function getCleanEnv(val: string | undefined): string {
 }
 
 const razorpay = new Razorpay({
-  key_id: getCleanEnv(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID),
+  key_id: getCleanEnv(process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID),
   key_secret: getCleanEnv(process.env.RAZORPAY_KEY_SECRET),
 });
 

@@ -212,7 +212,7 @@ export async function POST(request: NextRequest) {
                 );
             }
 
-            const dashboardLink = `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard/prescriptions`;
+            const dashboardLink = `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000'}/dashboard/prescriptions`;
 
             const patientEmailHtml = generatePrescriptionCreatedEmail({
                 recipientName: patient.user.name, recipientType: 'patient',
@@ -226,7 +226,7 @@ export async function POST(request: NextRequest) {
                 recipientName: doctor.user.name, recipientType: 'doctor',
                 patientName: patient.user.name, doctorName: doctor.user.name,
                 diagnosis, medicines, instructions,
-                dashboardLink: `${process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001'}/dashboard/prescriptions`,
+                dashboardLink: `${process.env.APP_URL || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3001'}/dashboard/prescriptions`,
             });
             const doctorEmailResult = await sendEmail({ to: doctor.user.email, subject: `Prescription Created for ${patient.user.name} - AuraSutra`, html: doctorEmailHtml });
             results.push({ recipient: 'doctor', email: doctor.user.email, ...doctorEmailResult });
