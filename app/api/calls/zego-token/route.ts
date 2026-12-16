@@ -25,7 +25,7 @@ export async function POST(req: Request) {
             return NextResponse.json({ success: false, error: 'Invalid room' }, { status: 400 });
         }
 
-        const aid = roomId.slice(ROOM_PREFIX.length);
+        const aid = roomId.slice(ROOM_PREFIX.length); 
         const active = await getActiveSessionForToken({ uid, role: 'patient' }, aid);
         if (!active.ok) {
             const error = callErrorResponse(active);
