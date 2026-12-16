@@ -1,4 +1,4 @@
-﻿import { NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 import { requirePatient } from '@/lib/authz';
 import { callErrorResponse, getActiveSessionForToken } from '@/lib/callSessions';
 import { generateToken04 } from '../../../../lib/zegoServerAssistant';
