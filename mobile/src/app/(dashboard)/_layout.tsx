@@ -56,10 +56,9 @@ export default function DashboardLayout() {
       <>
       <ExpoStatusBar style="light" />
       {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" backgroundColor="#048256" translucent={false} />
+        <StatusBar barStyle="light-content" />
       )}
       <Stack
-        initialRouteName="index"
         screenOptions={{
         statusBarStyle: 'light',
         statusBarBackgroundColor: '#048256',

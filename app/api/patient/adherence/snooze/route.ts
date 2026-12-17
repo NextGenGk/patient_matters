@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import sql from '@/lib/db';
+import sql, { refreshAdherenceSummaryIfDirty } from '@/lib/db';
 import { requirePatient } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,9 @@ export async function POST(request: Request) {
         const mins = Math.max(1, Math.min(1440, Number(durationMinutes) || 15));
 
         if (!adherence_id) {
-            return NextResponse.json({ success: false, error: 'adherenceId is required' }, { status: 400 });
+            await refreshAdherenceSummaryIfDirty('patient:adherence:snooze');
+
+        return NextResponse.json({ success: false, error: 'adherenceId is required' }, { status: 400 });
         }
 
         // Scoped by pid so an adherence_id from another patient is not addressable.
@@ -27,7 +29,9 @@ export async function POST(request: Request) {
         `;
 
         if (!record) {
-            return NextResponse.json({ success: false, error: 'Adherence record not found' }, { status: 404 });
+            await refreshAdherenceSummaryIfDirty('patient:adherence:snooze');
+
+        return NextResponse.json({ success: false, error: 'Adherence record not found' }, { status: 404 });
         }
 
         if (record.is_taken || record.is_skipped) {
@@ -51,11 +55,7 @@ export async function POST(request: Request) {
                       is_taken, is_skipped, reminder_snoozed_until, snooze_until, snooze_count, status, updated_at
         `;
 
-        try {
-            await sql`REFRESH MATERIALIZED VIEW adherence_progress_summary`;
-        } catch (err) {
-            console.error('[API] Failed to refresh materialized view:', err);
-        }
+        await refreshAdherenceSummaryIfDirty('patient:adherence:snooze');
 
         return NextResponse.json({
             success: true,
@@ -66,6 +66,8 @@ export async function POST(request: Request) {
         });
     } catch (error: any) {
         console.error('[API] Snooze error:', error);
+        await refreshAdherenceSummaryIfDirty('patient:adherence:snooze');
+
         return NextResponse.json({ success: false, error: error.message || 'Internal server error' }, { status: 500 });
     }
 }

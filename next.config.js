@@ -23,6 +23,20 @@ const nextConfig = {
   compiler: {
     removeConsole: process.env.NODE_ENV === 'production' ? { exclude: ['error', 'warn'] } : false,
   },
+  async redirects() {
+    return [
+      {
+        source: '/dashboard',
+        destination: '/#download-app',
+        permanent: false,
+      },
+      {
+        source: '/dashboard/:path*',
+        destination: '/#download-app',
+        permanent: false,
+      },
+    ];
+  },
   async headers() {
     const cspHeader = `
       default-src 'self';

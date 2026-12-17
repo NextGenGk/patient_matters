@@ -2,7 +2,16 @@ import { Platform } from 'react-native';
 import { globalShowToast, globalShowAlert } from './NotificationContext';
 import * as ExpoFileSystem from 'expo-file-system';
 const FileSystem: any = ExpoFileSystem;
-import { APP_LOGO_BASE64 } from './logoBase64';
+const FALLBACK_LOGO_URL = 'https://www.aurasutra.org/AuraSutra-LogoOnly-Transparent.png';
+
+async function getAppLogoSrc(): Promise<string> {
+  try {
+    const mod = await import('./logoBase64');
+    return mod.APP_LOGO_BASE64 || FALLBACK_LOGO_URL;
+  } catch {
+    return FALLBACK_LOGO_URL;
+  }
+}
 
 // Lazily load expo-print so that if the native binary was built
 // before these packages were added, the JS bundle does not crash at startup.
@@ -128,6 +137,7 @@ async function resolveImageDataUri(url?: string | null): Promise<string | null> 
 
 export async function downloadPrescriptionPdf(prescription: any) {
   try {
+    const appLogoSrc = await getAppLogoSrc();
     const doctorObj = prescription.doctor || prescription.doctors || {};
     const doctorUser = doctorObj.user || doctorObj.users || {};
     const rawDoctorName = String(doctorUser.name || doctorObj.name || 'Healthcare Practitioner');
@@ -354,7 +364,7 @@ export async function downloadPrescriptionPdf(prescription: any) {
         <!-- Header -->
         <div class="header">
           <div class="brand-left">
-            <img class="logo-img" src="${APP_LOGO_BASE64}" alt="aurasutra Logo" />
+            <img class="logo-img" src="${appLogoSrc}" alt="aurasutra Logo" />
             <div>
               <div class="logo-title">aurasutra</div>
               <div class="tagline">Official Digital Healthcare Prescription</div>
@@ -407,7 +417,7 @@ export async function downloadPrescriptionPdf(prescription: any) {
         <!-- Footer -->
         <div class="footer-container">
           <div class="footer-brand">
-            <img class="footer-logo" src="${APP_LOGO_BASE64}" alt="aurasutra" />
+            <img class="footer-logo" src="${appLogoSrc}" alt="aurasutra" />
             <div class="footer-text">
               <strong>aurasutra</strong> is an AI-powered healthcare & telemedicine platform.
               <br/>
@@ -440,6 +450,7 @@ export async function downloadPrescriptionPdf(prescription: any) {
 
 export async function downloadMedicationSchedulePdf(adherence: any, stats: any) {
   try {
+    const appLogoSrc = await getAppLogoSrc();
     const today = new Date().toLocaleDateString('en-US', {
       year: 'numeric',
       month: 'long',
@@ -572,7 +583,7 @@ export async function downloadMedicationSchedulePdf(adherence: any, stats: any) 
       <body>
         <div class="header">
           <div class="brand-left">
-            <img class="logo-img" src="${APP_LOGO_BASE64}" alt="aurasutra Logo" />
+            <img class="logo-img" src="${appLogoSrc}" alt="aurasutra Logo" />
             <div>
               <div class="logo-title">aurasutra</div>
               <div class="tagline">Medication Adherence & Schedule Report</div>
@@ -621,7 +632,7 @@ export async function downloadMedicationSchedulePdf(adherence: any, stats: any) 
         <!-- Footer -->
         <div class="footer-container">
           <div class="footer-brand">
-            <img class="footer-logo" src="${APP_LOGO_BASE64}" alt="aurasutra" />
+            <img class="footer-logo" src="${appLogoSrc}" alt="aurasutra" />
             <div class="footer-text">
               <strong>aurasutra</strong> is an AI-powered healthcare & telemedicine platform.
               <br/>

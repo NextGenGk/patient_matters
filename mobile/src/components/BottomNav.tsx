@@ -9,6 +9,9 @@ import { useAuthToken } from '@/hooks/stubs';
 import { fetchWithAuth } from '@/lib/fetchWithAuth';
 import { useVoiceSearchStore } from '@/store/voiceSearchStore';
 
+const UNREAD_CHECK_TTL_MS = 30_000;
+let lastUnreadFetchAt = 0;
+
 export default function BottomNav() {
   const router = useRouter();
   const pathname = usePathname();
@@ -24,7 +27,9 @@ export default function BottomNav() {
     let isMounted = true;
     const checkUnread = async () => {
       if (!token || isCheckingRef.current || pathname === '/appointments') return;
+      if (Date.now() - lastUnreadFetchAt < UNREAD_CHECK_TTL_MS) return;
       isCheckingRef.current = true;
+      lastUnreadFetchAt = Date.now();
       try {
         const resolvedToken = typeof token === 'function' ? await token() : token;
         if (!resolvedToken || !isMounted) return;

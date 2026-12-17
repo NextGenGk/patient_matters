@@ -13,13 +13,21 @@ const panelTransition = {
 
 export default function Preloader() {
   const [mounted, setMounted] = useState(false);
-  const [visible, setVisible] = useState(true);
+  const [visible, setVisible] = useState(false);
   const { text: portalLabel } = useTranslation('Patient Portal');
 
   useEffect(() => {
     setMounted(true);
-    // Artificial 1s delay for cinematic reveal (snappier feel)
-    const timer = setTimeout(() => setVisible(false), 1000);
+    try {
+      if (sessionStorage.getItem('aurasutra_preloader_seen')) {
+        return;
+      }
+      sessionStorage.setItem('aurasutra_preloader_seen', '1');
+    } catch {
+      return;
+    }
+    setVisible(true);
+    const timer = setTimeout(() => setVisible(false), 350);
     return () => clearTimeout(timer);
   }, []);
 

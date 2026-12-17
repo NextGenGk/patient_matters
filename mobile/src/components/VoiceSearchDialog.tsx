@@ -233,7 +233,9 @@ function VoiceSearchDialogContent() {
   ]);
 
   const startListeningRef = useRef(startListening);
-  startListeningRef.current = startListening;
+  useEffect(() => {
+    startListeningRef.current = startListening;
+  }, [startListening]);
 
   useEffect(() => {
     if (!visible) return undefined;

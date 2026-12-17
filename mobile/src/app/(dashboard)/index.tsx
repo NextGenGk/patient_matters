@@ -34,7 +34,7 @@ const FONTS = {
 };
 
 export default function Dashboard() {
-  const searchInputRef = useRef<TextInput>(null);
+  const searchInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const openVoiceSearch = useVoiceSearchStore((state) => state.open);
@@ -65,9 +65,11 @@ export default function Dashboard() {
 
 
   const uidRef = useRef(uid);
-  uidRef.current = uid;
   const isIdentityLoadingRef = useRef(isIdentityLoading);
-  isIdentityLoadingRef.current = isIdentityLoading;
+  useEffect(() => {
+    uidRef.current = uid;
+    isIdentityLoadingRef.current = isIdentityLoading;
+  }, [uid, isIdentityLoading]);
   const isFetchingRef = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -85,21 +87,11 @@ export default function Dashboard() {
         const clientDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const clientTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:00`;
 
-        const [profileRes, statRes, docRes, adherenceRes] = await Promise.all([
-          fetchWithAuth('/api/patient/profile', resolvedToken).catch(() => null),
+        const [statRes, docRes, adherenceRes] = await Promise.all([
           fetchWithAuth('/api/patient/dashboard', resolvedToken).catch(() => null),
-          fetchWithAuth('/api/doctors/find-all', resolvedToken).catch(() => null),
+          fetchWithAuth('/api/doctors/find-all?limit=3', resolvedToken).catch(() => null),
           fetchWithAuth(`/api/patient/adherence/stats?client_date=${clientDate}&client_time=${clientTime}`, resolvedToken).catch(() => null),
         ]);
-
-        if (profileRes) {
-          const profileData = await profileRes.json().catch(() => null);
-          if (profileData?.success && profileData?.user) {
-            if (profileData.user.name) setProfileName(profileData.user.name);
-            if (profileData.user.profileImageUrl) setProfileImage(profileData.user.profileImageUrl);
-            else if (profileData.user.profile_image_url) setProfileImage(profileData.user.profile_image_url);
-          }
-        }
 
         if (statRes) {
           const statData = await statRes.json().catch(() => null);
@@ -138,14 +130,26 @@ export default function Dashboard() {
     void fetchData(true);
   }, [fetchData]);
 
+  const hasMountedFocusRef = useRef(false);
+
   useEffect(() => {
     if (!isIdentityLoading) {
-      void fetchData(false);
+      queueMicrotask(() => {
+        if (identity?.name) setProfileName(identity.name);
+        if (identity?.profileImageUrl || identity?.profile_image_url) {
+          setProfileImage(identity.profileImageUrl || identity.profile_image_url);
+        }
+        void fetchData(false);
+      });
     }
-  }, [isIdentityLoading, uid, fetchData]);
+  }, [isIdentityLoading, uid, identity?.name, identity?.profileImageUrl, identity?.profile_image_url, fetchData]);
 
   useFocusEffect(
     useCallback(() => {
+      if (!hasMountedFocusRef.current) {
+        hasMountedFocusRef.current = true;
+        return;
+      }
       if (!isIdentityLoadingRef.current) {
         void fetchData(false);
       }
@@ -256,7 +260,6 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor('#048256', true);
       StatusBar.setBarStyle('light-content', true);
     }
   }, []);
@@ -273,7 +276,7 @@ export default function Dashboard() {
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <ExpoStatusBar style="light" />
       {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" backgroundColor="#048256" translucent={false} />
+        <StatusBar barStyle="light-content" />
       )}
       {insets.top > 0 && (
         <View style={{ height: insets.top, backgroundColor: '#048256' }} />
@@ -486,7 +489,7 @@ export default function Dashboard() {
       >
         <SafeAreaView style={styles.resultsSheet} edges={['bottom', 'left', 'right']}>
           {Platform.OS === 'android' && (
-            <StatusBar barStyle="light-content" backgroundColor="#048256" translucent={false} />
+            <StatusBar barStyle="light-content" />
           )}
           {insets.top > 0 && (
             <View style={{ height: insets.top, backgroundColor: '#048256' }} />

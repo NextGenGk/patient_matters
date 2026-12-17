@@ -28,14 +28,15 @@ export async function verifyClerkUser(): Promise<ClerkUser | null> {
         if (authHeader?.startsWith('Bearer ')) {
           const token = authHeader.slice(7).trim();
           try {
-            const claims = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY });
+            const claims = await verifyToken(token, {
+              secretKey: process.env.CLERK_SECRET_KEY,
+              jwtKey: process.env.CLERK_JWT_KEY,
+              clockSkewInMs: 10000,
+            });
             if (claims?.sub) userId = claims.sub;
-          } catch {
-            const part = token.split('.')[1];
-            if (part) {
-              const claims = JSON.parse(Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
-              if (claims?.sub) userId = claims.sub;
-            }
+          } catch (err: any) {
+            console.warn('[verifyClerkUser] Bearer token verification failed:', err?.message || err);
+            return null;
           }
         }
       } catch (e) {

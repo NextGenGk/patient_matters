@@ -77,14 +77,19 @@ export default function BookAppointmentPage() {
 if (did) {
       const fetchDoctor = async () => {
         try {
-          const res = await fetchWithAuth('/api/doctors/find-all', token);
-          const data = await res.json();
-          let list: any[] = [];
-          if (Array.isArray(data)) list = data;
-          else if (data.doctors && Array.isArray(data.doctors)) list = data.doctors;
-          else if (data.data && Array.isArray(data.data)) list = data.data;
+          const directRes = await fetchWithAuth(`/api/doctors/${encodeURIComponent(String(did))}`, token);
+          const directData = directRes.ok ? await directRes.json().catch(() => null) : null;
+          let found = directData?.doctor || null;
 
-          const found = cleanDoctorList(list).find((d: any) => d.did === did || d.id === did);
+          if (!found) {
+            const res = await fetchWithAuth('/api/doctors/find-all', token);
+            const data = await res.json();
+            let list: any[] = [];
+            if (Array.isArray(data)) list = data;
+            else if (data.doctors && Array.isArray(data.doctors)) list = data.doctors;
+            else if (data.data && Array.isArray(data.data)) list = data.data;
+            found = cleanDoctorList(list).find((d: any) => d.did === did || d.id === did) || null;
+          }
           // AURASUTRA-REVIEWS:real_rating_book_appointment
           // `rating` used to be `found?.avg_rating || '5.0'`, so an unrated doctor
           // displayed a perfect 5.0 on the booking screen. Keep the aggregate null
@@ -135,7 +140,7 @@ if (did) {
       fetchDoctor();
       fetchPlatformFee();
     } else {
-      setLoadingDoctor(false);
+      queueMicrotask(() => setLoadingDoctor(false));
     }
   }, [did, token]);
 
@@ -350,7 +355,7 @@ if (did) {
             <MapPin size={20} color={mode === 'clinic' ? COLORS.text : COLORS.gray} style={styles.modeIcon} />
             <View>
               <Text style={[styles.modeTitle, mode === 'clinic' && styles.modeTitleSelected]}>In-Clinic</Text>
-              <Text style={styles.modeSubtitle}>Visit doctor's clinic</Text>
+              <Text style={styles.modeSubtitle}>Visit doctor&apos;s clinic</Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -541,7 +546,7 @@ if (did) {
       >
         <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.white }} edges={['bottom', 'left', 'right']}>
           {Platform.OS === 'android' && (
-            <StatusBar barStyle="light-content" backgroundColor={COLORS.primary} translucent={false} />
+            <StatusBar barStyle="light-content" />
           )}
           {insets.top > 0 && (
             <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />

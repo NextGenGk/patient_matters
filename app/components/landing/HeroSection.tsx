@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { SignInButton, useAuth } from '@clerk/nextjs';
-import { useRouter } from 'next/navigation';
 import { TranslatedText } from '@/app/components/TranslatedText';
 import { STATS } from '@/app/components/landing/constants';
 import GradientBackground from '@/components/ui/gradient-backgrounds';
@@ -63,19 +62,12 @@ export default function HeroSection({
   handleVoiceToggle,
   handleAISearch,
 }: HeroSectionProps) {
-  const { isSignedIn } = useAuth();
-  const router = useRouter();
   const [localQuery, setLocalQuery] = useState('');
   const [localLocation, setLocalLocation] = useState('');
   const query = setSymptoms ? symptoms : localQuery;
   const setQuery = setSymptoms ?? setLocalQuery;
   const activeLocation = setLocation ? location : localLocation;
   const updateLocation = setLocation ?? setLocalLocation;
-
-  const handleBookClick = () => {
-    if (isSignedIn) router.push('/dashboard/find-doctors');
-    else document.getElementById('doctors')?.scrollIntoView({ behavior: 'smooth' });
-  };
 
   const submitSearch = (e?: React.FormEvent, overrideLocation?: string) => {
     e?.preventDefault();
@@ -86,10 +78,7 @@ export default function HeroSection({
       handleAISearch(trimmed, loc);
       return;
     }
-    const params = new URLSearchParams();
-    if (trimmed) params.set('q', trimmed);
-    if (loc) params.set('location', loc);
-    router.push(`/dashboard/find-doctors?${params.toString()}`);
+    document.getElementById('download-app')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
@@ -192,7 +181,7 @@ export default function HeroSection({
             <div className="mt-5 flex items-center justify-center gap-3">
               <div className="flex -space-x-2">
                 {TRUST_AVATARS.map((src, i) => (
-                  <img key={i} src={src} alt="" className="w-9 h-9 rounded-full object-cover border-2 border-white ring-1 ring-sage-100 bg-sage-100" />
+                  <Image key={i} src={src} alt="" width={36} height={36} className="w-9 h-9 rounded-full object-cover border-2 border-white ring-1 ring-sage-100 bg-sage-100" />
                 ))}
               </div>
               <p className="text-[17px] text-forest-700/70 leading-snug">

@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useState } from 'react';
 import { View, StyleSheet, Animated, Easing, ViewStyle } from 'react-native';
 import { Image } from 'expo-image';
 import { LinearGradient } from 'expo-linear-gradient';
@@ -22,15 +22,15 @@ export const ElevenLabsVoiceOrb: React.FC<ElevenLabsVoiceOrbProps> = ({
   style,
 }) => {
   // Horizontal wave fluid motion animation (left to right, right to left)
-  const waveAnim = useRef(new Animated.Value(0)).current;
+  const [waveAnim] = useState(() => new Animated.Value(0));
 
   // Continuous orb rotation for the living aura around the voice avatar.
-  const spinAnim = useRef(new Animated.Value(0)).current;
+  const [spinAnim] = useState(() => new Animated.Value(0));
 
   // Concentric circle animations for modal mode (like 11labs voice agent soundwave aura rings)
-  const ringAnim1 = useRef(new Animated.Value(0)).current;
-  const ringAnim2 = useRef(new Animated.Value(0)).current;
-  const ringAnim3 = useRef(new Animated.Value(0)).current;
+  const [ringAnim1] = useState(() => new Animated.Value(0));
+  const [ringAnim2] = useState(() => new Animated.Value(0));
+  const [ringAnim3] = useState(() => new Animated.Value(0));
 
   useEffect(() => {
     let isCancelled = false;
@@ -91,7 +91,7 @@ export const ElevenLabsVoiceOrb: React.FC<ElevenLabsVoiceOrbProps> = ({
           easing: Easing.out(Easing.cubic),
           useNativeDriver: true,
         }),
-        { resetBeforeIteration: true }
+        { iterations: -1, resetBeforeIteration: true }
       );
 
       ringLoop2 = Animated.loop(
@@ -104,7 +104,7 @@ export const ElevenLabsVoiceOrb: React.FC<ElevenLabsVoiceOrbProps> = ({
             useNativeDriver: true,
           }),
         ]),
-        { resetBeforeIteration: true }
+        { iterations: -1, resetBeforeIteration: true }
       );
 
       ringLoop3 = Animated.loop(
@@ -117,7 +117,7 @@ export const ElevenLabsVoiceOrb: React.FC<ElevenLabsVoiceOrbProps> = ({
             useNativeDriver: true,
           }),
         ]),
-        { resetBeforeIteration: true }
+        { iterations: -1, resetBeforeIteration: true }
       );
 
       ringLoop1.start();

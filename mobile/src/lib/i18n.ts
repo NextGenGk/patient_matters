@@ -258,14 +258,30 @@ export async function translate(
   scheduleFlush(locale);
 
   return new Promise((resolve) => {
-    const started = Date.now();
-    const check = () => {
-      const hit2 = peek(source, locale);
-      if (hit2 !== source) return resolve(hit2);
-      if (Date.now() - started > 12000) return resolve(source);
-      setTimeout(check, 120);
+    let settled = false;
+    let unsubscribe = () => {};
+    let timeoutId: ReturnType<typeof setTimeout> | null = null;
+
+    const finish = (val: string) => {
+      if (settled) return;
+      settled = true;
+      unsubscribe();
+      if (timeoutId) clearTimeout(timeoutId);
+      resolve(val);
     };
-    check();
+
+    unsubscribe = subscribe(() => {
+      const hit2 = peek(source, locale);
+      if (hit2 !== source) finish(hit2);
+    });
+
+    const immediate = peek(source, locale);
+    if (immediate !== source) {
+      finish(immediate);
+      return;
+    }
+
+    timeoutId = setTimeout(() => finish(peek(source, locale)), 12000);
   });
 }
 

@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import sql from '@/lib/db';
+import sql, { refreshAdherenceSummaryIfDirty } from '@/lib/db';
 import { requirePatient } from '@/lib/authz';
 
 export const dynamic = 'force-dynamic';
@@ -13,15 +13,29 @@ export async function GET(request: NextRequest) {
         const pid = auth.data.pid;
         const prescription_id = request.nextUrl.searchParams.get('prescription_id');
 
-        // Lazily auto-skip overdue doses (> 6h) when patient loads adherence
-        await sql`
-            UPDATE medication_adherence
-            SET is_skipped = true, skip_reason = 'Auto-skipped after 6 hours'
+        // Guard against firing the statement-level materialized view refresh trigger when zero doses are overdue.
+        const [hasOverdue] = await sql`
+            SELECT 1
+            FROM medication_adherence
             WHERE pid = ${pid}
               AND is_taken = false
               AND is_skipped = false
               AND (scheduled_date + scheduled_time) < NOW() - INTERVAL '6 hours'
+            LIMIT 1
         `;
+        let didMutateAdherence = false;
+        if (hasOverdue) {
+            const skippedRows = await sql`
+                UPDATE medication_adherence
+                SET is_skipped = true, skip_reason = 'Auto-skipped after 6 hours'
+                WHERE pid = ${pid}
+                  AND is_taken = false
+                  AND is_skipped = false
+                  AND (scheduled_date + scheduled_time) < NOW() - INTERVAL '6 hours'
+                RETURNING adherence_id
+            `;
+            didMutateAdherence = skippedRows.length > 0;
+        }
 
         let finalData: any[];
 
@@ -58,6 +72,7 @@ export async function GET(request: NextRequest) {
                 LEFT JOIN users u ON d.uid = u.uid
                 WHERE ma.pid = ${pid}
                 ORDER BY ma.scheduled_date ASC, ma.scheduled_time ASC
+                LIMIT 250
             `;
         }
 
@@ -172,6 +187,7 @@ export async function GET(request: NextRequest) {
 
             const healingDone = healingRows.length > 0;
             if (healingDone) {
+                didMutateAdherence = true;
                 await sql`
                     INSERT INTO medication_adherence (pid, prescription_id, medicine_name, scheduled_date, scheduled_time)
                     VALUES ${sql(healingRows, 'pid', 'prescription_id', 'medicine_name', 'scheduled_date', 'scheduled_time')}
@@ -309,6 +325,10 @@ export async function GET(request: NextRequest) {
         const todaySkipped = completedToday.filter((d: any) => d.is_skipped).length;
         const todayScheduled = Math.max(todayDoses.length, todayTaken + todaySkipped);
 
+        if (didMutateAdherence) {
+            await refreshAdherenceSummaryIfDirty('patient:adherence:get-mutation');
+        }
+
         return NextResponse.json({
             success: true,
             adherence: {
@@ -376,7 +396,10 @@ export async function PATCH(request: NextRequest) {
 
         // Ownership check
         const [owned] = await sql`
-            SELECT adherence_id FROM medication_adherence
+            SELECT adherence_id, is_taken, is_skipped, status, skip_reason,
+                   taken_at, skipped_at, reminder_snoozed_until, updated_at,
+                   pid, medicine_name, scheduled_date::text as scheduled_date, scheduled_time
+            FROM medication_adherence
             WHERE adherence_id = ${adherence_id} AND pid = ${pid}
             LIMIT 1
         `;
@@ -386,6 +409,23 @@ export async function PATCH(request: NextRequest) {
                 { success: false, error: 'Adherence record not found' },
                 { status: 404 }
             );
+        }
+
+        const isUnchanged =
+            (status === 'taken' && owned.is_taken === true && owned.is_skipped === false) ||
+            (status === 'skipped' &&
+                owned.is_skipped === true &&
+                owned.is_taken === false &&
+                (owned.skip_reason ?? null) === (notes || null)) ||
+            (status === 'pending' && owned.is_taken === false && owned.is_skipped === false && owned.status === 'pending');
+
+        if (isUnchanged) {
+            return NextResponse.json({
+                success: true,
+                adherence: owned,
+                unchanged: true,
+                message: `Adherence already ${status}`
+            });
         }
 
         let data;
@@ -437,15 +477,8 @@ export async function PATCH(request: NextRequest) {
             `;
         }
 
-        // Refresh materialized view so stats API returns fresh data
-        try {
-            await sql`REFRESH MATERIALIZED VIEW adherence_progress_summary`;
-            console.log('[API] Refreshed adherence_progress_summary');
-        } catch (err) {
-            console.error('[API] Failed to refresh materialized view:', err);
-        }
-
-        console.log(`[API] Adherence ${adherence_id} marked as ${status}`);
+        // Event-driven post-commit MV refresh (non-blocking for committed clinical result)
+        await refreshAdherenceSummaryIfDirty('patient:adherence:post');
 
         return NextResponse.json({
             success: true,

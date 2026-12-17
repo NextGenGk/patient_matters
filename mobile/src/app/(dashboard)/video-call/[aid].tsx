@@ -284,7 +284,7 @@ export default function VideoCallPage() {
           <ActivityIndicator size="large" color={COLORS.primary} />
           <View style={styles.waitingBadge}>
             <Volume2 size={16} color={COLORS.primary} />
-            <Text style={styles.waitingBadgeText}>Ringing doctor's phone...</Text>
+            <Text style={styles.waitingBadgeText}>Ringing doctor&apos;s phone...</Text>
           </View>
           <Text style={styles.loadingText}>Waiting for the doctor to answer...</Text>
         </View>

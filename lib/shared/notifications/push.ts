@@ -2,7 +2,7 @@ import sql from '@/lib/db';
 
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
 const EXPO_RECEIPTS_URL = 'https://exp.host/--/api/v2/push/getReceipts';
-const PUSH_CHUNK_SIZE = 1;
+const PUSH_CHUNK_SIZE = 100;
 
 export interface PushMessage {
     title: string;

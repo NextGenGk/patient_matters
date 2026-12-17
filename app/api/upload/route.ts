@@ -33,15 +33,18 @@ export async function POST(request: NextRequest) {
             return NextResponse.json({ error: 'Invalid file upload' }, { status: 400 });
         }
 
-        if (!file.type.startsWith('image/')) {
-            return NextResponse.json({ error: 'Only image files are allowed' }, { status: 400 });
+        const allowedMimeTypes = new Set(['image/jpeg', 'image/png', 'image/webp', 'image/gif']);
+        if (!allowedMimeTypes.has(file.type)) {
+            return NextResponse.json({ error: 'Only JPEG, PNG, WebP, or GIF image files are allowed' }, { status: 400 });
         }
 
         if (file.size > 5 * 1024 * 1024) {
             return NextResponse.json({ error: 'File size must be less than 5MB' }, { status: 400 });
         }
 
-        const fileName = `${Date.now()}-${file.name.replace(/\s+/g, '-')}`;
+        const ext = (file.type.split('/')[1] || 'jpg').replace(/[^a-z0-9]/gi, '');
+        const randomSuffix = Math.random().toString(36).slice(2, 10);
+        const fileName = `${auth.data.uid}/${Date.now()}-${randomSuffix}.${ext}`;
 
         // Upload to InsForge Storage bucket
         const { data, error } = await insforge.storage

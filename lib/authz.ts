@@ -50,14 +50,15 @@ async function resolveClerkId(): Promise<string | null> {
                 const token = authHeader.slice(7).trim();
                 try {
                     const { verifyToken } = await import('@clerk/backend');
-                    const claims = await verifyToken(token, { secretKey: process.env.CLERK_SECRET_KEY });
+                    const claims = await verifyToken(token, {
+                        secretKey: process.env.CLERK_SECRET_KEY,
+                        jwtKey: process.env.CLERK_JWT_KEY,
+                        clockSkewInMs: 10000,
+                    });
                     if (claims?.sub) clerkId = claims.sub;
-                } catch {
-                    const part = token.split('.')[1];
-                    if (part) {
-                        const claims = JSON.parse(Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
-                        if (claims?.sub) clerkId = claims.sub;
-                    }
+                } catch (err) {
+                    console.warn('[authz] Bearer verification failed:', err instanceof Error ? err.message : err);
+                    return null;
                 }
             }
         } catch (e) {

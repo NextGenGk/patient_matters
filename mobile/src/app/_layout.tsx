@@ -63,7 +63,7 @@ function RootLayoutNav() {
   useEffect(() => {
     if (!isLoaded) return;
     const inDashboard = segments[0] === '(dashboard)';
-    const inAuthOrOnboarding = segments[0] === 'sign-in' || segments[0] === 'onboarding' || segments.length === 0;
+    const inAuthOrOnboarding = segments[0] === 'sign-in' || segments[0] === 'onboarding' || !segments[0];
     if (isSignedIn && !inDashboard) {
       router.replace('/(dashboard)');
     } else if (!isSignedIn && inDashboard) {
@@ -125,7 +125,7 @@ function GlobalStatusBar() {
     <>
       <ExpoStatusBar style="light" />
       {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" backgroundColor="#048256" translucent={false} />
+        <StatusBar barStyle="light-content" />
       )}
       {insets.top > 0 && (
         <View
@@ -193,7 +193,7 @@ export default function RootLayout() {
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f6f7f3' }}>
         <ExpoStatusBar style="light" />
         {Platform.OS === 'android' && (
-          <StatusBar barStyle="light-content" backgroundColor="#048256" translucent={false} />
+          <StatusBar barStyle="light-content" />
         )}
         <ActivityIndicator size="large" color="#048256" />
       </View>

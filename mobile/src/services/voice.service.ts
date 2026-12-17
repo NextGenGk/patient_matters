@@ -122,41 +122,6 @@ function uploadViaXhr(
   });
 }
 
-async function transcribeWithElevenLabsDirect(uri: string): Promise<string> {
-  const apiKey = process.env.EXPO_PUBLIC_ELEVENLABS_API_KEY || '';
-  if (!apiKey) {
-    throw new Error('Missing ElevenLabs API key');
-  }
-
-  const form = new FormData();
-  form.append('model_id', 'scribe_v2');
-
-  if (Platform.OS === 'web') {
-    const blob = await (await fetch(uri)).blob();
-    const type = blob.type || 'audio/webm';
-    const ext = type.includes('wav') ? 'wav' : type.includes('mp4') ? 'm4a' : 'webm';
-    form.append('file', blob, `recording.${ext}`);
-    const response = await fetch(ELEVENLABS_STT_URL, {
-      method: 'POST',
-      headers: { 'xi-api-key': apiKey },
-      body: form,
-    });
-    const data = await response.json().catch(() => null);
-    if (!response.ok) {
-      throw new Error(data?.detail?.message || data?.error || 'Could not transcribe the recording.');
-    }
-    return String(data?.text || '').trim();
-  }
-
-  const { name, type } = guessMime(uri);
-  form.append('file', { uri, name, type } as unknown as Blob);
-  const res = await uploadViaXhr(ELEVENLABS_STT_URL, form, { 'xi-api-key': apiKey });
-  if (!res.ok) {
-    throw new Error(res.data?.detail?.message || res.data?.error || 'Could not transcribe the recording.');
-  }
-  return String(res.data?.text || '').trim();
-}
-
 export const voiceService = {
   async search(uri: string, token: TokenSource): Promise<VoiceSearchResult> {
     let ok = false;
@@ -187,12 +152,11 @@ export const voiceService = {
       ok = false;
     }
 
-    let transcript = ok ? String(data?.transcript || '').trim() : '';
-
     if (!ok) {
-      // Fallback to direct ElevenLabs Scribe STT if backend /api/speech-to-text is missing its server key.
-      transcript = await transcribeWithElevenLabsDirect(uri);
+      throw new Error(data?.error || 'Could not transcribe the recording. Please try again.');
     }
+
+    const transcript = String(data?.transcript || '').trim();
 
     if (!transcript) {
       throw new Error("I couldn't hear anything. Please try again.");

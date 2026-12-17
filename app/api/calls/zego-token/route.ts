@@ -33,9 +33,8 @@ export async function POST(req: Request) {
         }
 
         const appId = parseInt(process.env.ZEGO_APP_ID || process.env.NEXT_PUBLIC_ZEGO_APP_ID || '', 10);
-        // Fail closed. This used to fall back to a secret hardcoded in the
-        // repository, which is a full credential exposure.
-        const serverSecret = process.env.ZEGO_SERVER_SECRET || process.env.NEXT_PUBLIC_ZEGO_SERVER_SECRET;
+        // Fail closed. Keep the server secret strictly server-only.
+        const serverSecret = process.env.ZEGO_SERVER_SECRET;
 
         if (!appId || Number.isNaN(appId) || !serverSecret) {
             console.error('ZEGO credentials are not configured on this server');

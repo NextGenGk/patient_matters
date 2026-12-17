@@ -126,7 +126,7 @@ export default function AppointmentsPage() {
   // Refresh on mount/uid change only (no polling; avoids DB/egress pressure).
   useEffect(() => {
     if (!uid) return;
-    void fetchAppointments(true);
+    queueMicrotask(() => { void fetchAppointments(true); });
   }, [fetchAppointments, uid]);
 
   useFocusEffect(

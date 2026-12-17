@@ -20,7 +20,7 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No audio file provided' }, { status: 400 });
     }
 
-    const elevenLabsApiKey = process.env.ELEVENLABS_API_KEY || process.env.EXPO_PUBLIC_ELEVENLABS_API_KEY || '';
+    const elevenLabsApiKey = process.env.ELEVENLABS_API_KEY || '';
     if (!elevenLabsApiKey) {
       return NextResponse.json({ error: 'Missing ElevenLabs API key' }, { status: 500 });
     }

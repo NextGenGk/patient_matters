@@ -40,10 +40,14 @@ async function getRealDoctorsWithAI(symptoms: string, location = '') {
 
         const doctors = await sql`
             SELECT
-                d.*,
+                d.did, d.uid, d.specialization, d.custom_specializations, d.qualification,
+                d.years_of_experience, d.consultation_fee, d.city, d.state,
+                d.address_line1, d.address_line2, d.postal_code, d.clinic_name,
                 u.name,
-                u.email,
-                u.profile_image_url,
+                CASE
+                    WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL
+                    ELSE u.profile_image_url
+                END AS profile_image_url,
                 COALESCE(rv.live_avg_rating, d.avg_rating) AS avg_rating,
                 COALESCE(rv.live_total_reviews, d.total_reviews, 0) AS total_reviews
             FROM doctors d
@@ -63,13 +67,12 @@ async function getRealDoctorsWithAI(symptoms: string, location = '') {
                 AND u.role = 'doctor'
                 AND u.name IS NOT NULL AND TRIM(u.name) <> ''
                 AND u.phone IS NOT NULL AND TRIM(u.phone) <> ''
-                -- AND u.profile_image_url IS NOT NULL
-                -- AND d.specialization IS NOT NULL
-                 -- AND d.qualification IS NOT NULL
                 AND d.years_of_experience IS NOT NULL AND d.years_of_experience > 0
                 AND d.consultation_fee IS NOT NULL AND d.consultation_fee > 0
                 AND d.city IS NOT NULL AND TRIM(d.city) <> ''
                 AND d.state IS NOT NULL AND TRIM(d.state) <> ''
+            ORDER BY COALESCE(rv.live_avg_rating, d.avg_rating, 0) DESC, d.years_of_experience DESC
+            LIMIT 60
         `;
 
         if (!doctors || doctors.length === 0) {
@@ -81,7 +84,7 @@ async function getRealDoctorsWithAI(symptoms: string, location = '') {
             ...doc,
             consultationFee: doc.consultation_fee,
             yearsOfExperience: doc.years_of_experience,
-            user: { name: doc.name, email: doc.email, profileImageUrl: doc.profile_image_url }
+            user: { name: doc.name, profileImageUrl: doc.profile_image_url }
         }));
 
         const symptomKeywords = symptoms.toLowerCase().split(' ').filter(w => w.length > 3);

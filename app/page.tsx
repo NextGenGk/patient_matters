@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect, Suspense } from 'react';
-import { useUser, useAuth } from '@clerk/nextjs';
-import { useRouter, useSearchParams } from 'next/navigation';
+import { useSearchParams } from 'next/navigation';
 
 import Loading from '@/app/components/Loading';
 import CustomCursor from '@/app/components/CustomCursor';
@@ -54,11 +53,7 @@ function LandingOrchestrator() {
   const [location, setLocation] = useState('');
   const [isSearching, setIsSearching] = useState(false);
   const [doctors, setDoctors] = useState<DoctorWithTranslation[]>([]);
-  const { isSignedIn: isAuthenticated, isLoaded } = useAuth();
-  const { user } = useUser();
-  const isLoading = !isLoaded;
   const [activeTab, setActiveTab] = useState<'home' | 'services' | 'mic' | 'doctors' | 'profile'>('home');
-  const router = useRouter();
   const searchParams = useSearchParams();
 
   // ?search=1 bypass param
@@ -87,13 +82,6 @@ function LandingOrchestrator() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isRecording]);
-
-  // Auth redirect logic
-  useEffect(() => {
-    if (!isLoading && isAuthenticated && !forceSearch) {
-      router.push('/dashboard');
-    }
-  }, [isAuthenticated, isLoading, forceSearch, router]);
 
   const handleAISearch = async (query = symptoms, loc = location) => {
     const searchQuery = query.trim();
@@ -139,7 +127,7 @@ function LandingOrchestrator() {
     }
   };
 
-  if (isLoading) return <Loading />;
+  // Render landing immediately without waiting for Clerk client hydration (FCP/LCP optimization).
 
   return (
     <div className="min-h-screen custom-cursor-active bg-surface landing-page-wrapper">
@@ -166,7 +154,7 @@ function LandingOrchestrator() {
         doctors={doctors}
         isSearching={isSearching}
         onClear={() => { setDoctors([]); setSymptoms(''); resetTranscript(); }}
-        isAuthenticated={isAuthenticated ?? false}
+        isAuthenticated={false}
       />
 
       {/* 9. Core Tech Capabilities Comparison Grid */}
@@ -182,7 +170,7 @@ function LandingOrchestrator() {
       <FAQAccordion />
 
       {/* 14. Action-driven bottom CTABand */}
-      <CTABand isAuthenticated={isAuthenticated ?? false} />
+      <CTABand isAuthenticated={false} />
 
       {/* 15. Standardized Footer */}
       <Footer />
@@ -248,15 +236,15 @@ function LandingOrchestrator() {
           <span className="text-[7.5px] font-black tracking-wider uppercase">Doctors</span>
         </button>
 
-        {/* Dashboard */}
+        {/* Get Patient App */}
         <a 
-          href="/dashboard"
+          href="#download-app"
           className="flex flex-col items-center justify-center gap-1 text-forest-600/70 hover:text-forest-900 active:scale-95 smooth-transition px-3 py-1 shrink-0"
         >
           <svg className="w-[15px] h-[15px]" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.2}>
-            <path strokeLinecap="round" strokeLinejoin="round" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z" />
+            <path strokeLinecap="round" strokeLinejoin="round" d="M12 18h.01M8 21h8a2 2 0 002-2V5a2 2 0 00-2-2H8a2 2 0 00-2 2v14a2 2 0 002 2z" />
           </svg>
-          <span className="text-[7.5px] font-black tracking-wider uppercase">{user?.firstName || 'Profile'}</span>
+          <span className="text-[7.5px] font-black tracking-wider uppercase">Get App</span>
         </a>
 
       </div>

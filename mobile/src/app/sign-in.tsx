@@ -364,7 +364,7 @@ export default function SignInScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.bottomLinkText}>
-                    Don't have an account?{' '}
+                    Don&apos;t have an account?{' '}
                     <Text style={styles.bottomLinkHighlight}>Sign up</Text>
                   </Text>
                 </TouchableOpacity>
