@@ -30,7 +30,7 @@ interface DoctorProfileModalProps {
   platformFee?: number;
 }
 
-export default function DoctorProfileModal({ doctor, isOpen, onClose, platformFee = 20 }: DoctorProfileModalProps) {
+export default function DoctorProfileModal({ doctor, isOpen, onClose, platformFee = 0 }: DoctorProfileModalProps) {
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';

@@ -47,7 +47,7 @@ interface AIDoctor {
 }
 
 export default function FindDoctorsPage() {
-  const [platformFee, setPlatformFee] = useState<number>(20);
+  const [platformFee, setPlatformFee] = useState<number>(0);
   const token = useAuthToken();
   const { translate } = useLanguage();
   const [doctors, setDoctors] = useState<Doctor[]>([]);

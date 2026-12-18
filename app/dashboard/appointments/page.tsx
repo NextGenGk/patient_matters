@@ -26,6 +26,7 @@ import toast from 'react-hot-toast';
 import Link from 'next/link';
 
 import { TranslatedText } from '@/app/components/TranslatedText';
+import OfflineTokenCard from '@/app/dashboard/components/OfflineTokenCard';
 import { useLanguage } from '@/app/contexts/LanguageContext';
 import { formatDate } from '@/lib/formatDate';
 import { useAuthToken } from '@/lib/auth-token-context';
@@ -138,7 +139,7 @@ export default function AppointmentsPage() {
 
   // Local UI state
   const [activeTab, setActiveTab] = useState<'upcoming' | 'completed' | 'cancelled'>('upcoming');
-  const [platformFee, setPlatformFee] = useState<number>(20);
+  const [platformFee, setPlatformFee] = useState<number>(0);
   const [selectedAppointment, setSelectedAppointment] = useState<any>(null);
   const [cancelModal, setCancelModal] = useState<{ show: boolean; aid: string | null }>({ show: false, aid: null });
   const [refundModal, setRefundModal] = useState<{ show: boolean; aid: string | null }>({ show: false, aid: null });
@@ -896,12 +897,12 @@ export default function AppointmentsPage() {
                     </div>
                     <div className="flex justify-between items-center mb-1">
                       <span className="text-xs font-medium text-forest-500"><TranslatedText>Platform Fee</TranslatedText></span>
-                      <span className="text-xs font-semibold text-forest-700">+ ₹{selectedAppointment.platformFeeApplied || 20}</span>
+                      <span className="text-xs font-semibold text-forest-700">+ ₹{selectedAppointment.platformFeeApplied ?? 0}</span>
                     </div>
-                    {Number(selectedAppointment.doctor?.consultationFee || selectedAppointment.consultationFee || 0) + Number(selectedAppointment.platformFeeApplied || 20) > Number(selectedAppointment.paidAmount) && (
+                    {Number(selectedAppointment.doctor?.consultationFee || selectedAppointment.consultationFee || 0) + Number(selectedAppointment.platformFeeApplied ?? 0) > Number(selectedAppointment.paidAmount) && (
                       <div className="flex justify-between items-center mb-2 text-emerald-600">
                         <span className="text-xs font-medium"><TranslatedText>Promo Discount</TranslatedText></span>
-                        <span className="text-xs font-semibold">- ₹{(Number(selectedAppointment.doctor?.consultationFee || selectedAppointment.consultationFee || 0) + Number(selectedAppointment.platformFeeApplied || 20)) - Number(selectedAppointment.paidAmount)}</span>
+                        <span className="text-xs font-semibold">- ₹{(Number(selectedAppointment.doctor?.consultationFee || selectedAppointment.consultationFee || 0) + Number(selectedAppointment.platformFeeApplied ?? 0)) - Number(selectedAppointment.paidAmount)}</span>
                       </div>
                     )}
                     <div className="flex justify-between items-center mb-2.5 pt-2 border-t border-sage-200 border-dashed">
@@ -937,53 +938,29 @@ export default function AppointmentsPage() {
 
               {/* In-Clinic Queue Status Card */}
               {selectedAppointment.mode === 'offline' && selectedAppointment.status !== 'cancelled' && selectedAppointment.status !== 'completed' && (
-                <div className="p-4 rounded-2xl bg-blue-50/50 border border-blue-100/60 shadow-sm animate-enter space-y-3">
-                  <div className="flex items-center justify-between">
-                    <p className="text-[10px] font-black text-blue-500 tracking-widest uppercase">
-                      <TranslatedText>In-Clinic Live Queue</TranslatedText>
-                    </p>
-                    {selectedAppointment.queuePaused && (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-amber-100 text-amber-700 uppercase">
-                        Paused
-                      </span>
-                    )}
-                    {selectedAppointment.queueStatus === 'called' && (
-                      <span className="px-2 py-0.5 rounded-full text-[9px] font-bold bg-emerald-100 text-emerald-700 uppercase animate-pulse">
-                        Your Turn!
-                      </span>
-                    )}
-                  </div>
-                  <div className="grid grid-cols-2 sm:grid-cols-4 gap-2">
-                    <div className="text-center bg-white p-2 rounded-xl border border-blue-50 shadow-sm">
-                      <p className="text-base font-black text-blue-700">#{selectedAppointment.tokenNumber ?? '—'}</p>
-                      <p className="text-[8px] font-bold text-blue-400 uppercase tracking-wider mt-0.5"><TranslatedText>Your Token</TranslatedText></p>
-                    </div>
-                    <div className="text-center bg-white p-2 rounded-xl border border-blue-50 shadow-sm">
-                      <p className="text-base font-black text-emerald-700">
-                        {selectedAppointment.nowServingToken ? `#${selectedAppointment.nowServingToken}` : '—'}
-                      </p>
-                      <p className="text-[8px] font-bold text-blue-400 uppercase tracking-wider mt-0.5"><TranslatedText>Now Serving</TranslatedText></p>
-                    </div>
-                    <div className="text-center bg-white p-2 rounded-xl border border-blue-50 shadow-sm">
-                      <p className="text-base font-black text-blue-700">{selectedAppointment.patientsAhead ?? 0}</p>
-                      <p className="text-[8px] font-bold text-blue-400 uppercase tracking-wider mt-0.5"><TranslatedText>Ahead</TranslatedText></p>
-                    </div>
-                    <div className="text-center bg-white p-2 rounded-xl border border-blue-50 shadow-sm">
-                      <p className="text-base font-black text-blue-700">
-                        {selectedAppointment.queueStatus === 'called' || (selectedAppointment.estimatedWaitMinutes ?? 0) === 0
-                          ? 'Next'
-                          : `${selectedAppointment.estimatedWaitMinutes}m`}
-                      </p>
-                      <p className="text-[8px] font-bold text-blue-400 uppercase tracking-wider mt-0.5"><TranslatedText>Est Wait</TranslatedText></p>
-                    </div>
-                  </div>
-                  {selectedAppointment.estimatedStartAt && (
-                    <p className="text-[11px] font-semibold text-blue-700/80 text-center">
-                      Est. Consultation Time:{' '}
-                      {new Date(selectedAppointment.estimatedStartAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
-                    </p>
-                  )}
-                </div>
+                <OfflineTokenCard
+                  data={{
+                    aid: selectedAppointment.aid,
+                    status: selectedAppointment.status,
+                    tokenNumber: selectedAppointment.tokenNumber,
+                    queuePosition: selectedAppointment.queuePosition,
+                    queueStatus: selectedAppointment.queueStatus,
+                    nowServingToken: selectedAppointment.nowServingToken,
+                    patientsAhead: selectedAppointment.patientsAhead,
+                    estimatedStartAt: selectedAppointment.estimatedStartAt,
+                    estimatedWaitMinutes: selectedAppointment.estimatedWaitMinutes,
+                    etaSource: (selectedAppointment as any).etaSource,
+                    queuePaused: selectedAppointment.queuePaused,
+                    paymentMethod: selectedAppointment.paymentMethod,
+                    paymentStatus: selectedAppointment.paymentStatus,
+                    cashCollectedAt: (selectedAppointment as any).cashCollectedAt,
+                    doctorName: selectedAppointment.doctor?.user?.name,
+                    clinicName: selectedAppointment.doctor?.clinicName,
+                    clinicAddress: [selectedAppointment.doctor?.addressLine1, selectedAppointment.doctor?.city, selectedAppointment.doctor?.state].filter(Boolean).join(', '),
+                    scheduledDate: selectedAppointment.scheduledDate,
+                    consultationFee: selectedAppointment.consultationFee,
+                  }}
+                />
               )}
 
               {/* Doctor Notes */}

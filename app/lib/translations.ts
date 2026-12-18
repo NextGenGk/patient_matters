@@ -434,11 +434,58 @@ export function getCachedTranslation(text: string, locale: string): string | nul
   return null;
 }
 
+const MAX_TRANSLATION_CACHE_PER_LOCALE = 500;
+const inFlightTranslations = new Map<string, Promise<string | null>>();
+
 export function setCachedTranslation(text: string, locale: string, translation: string): void {
   let localeCache = translationCache.get(locale);
   if (!localeCache) {
     localeCache = new Map();
     translationCache.set(locale, localeCache);
   }
+  if (localeCache.size >= MAX_TRANSLATION_CACHE_PER_LOCALE && !localeCache.has(text)) {
+    const oldestKey = localeCache.keys().next().value;
+    if (oldestKey !== undefined) localeCache.delete(oldestKey);
+  }
   localeCache.set(text, translation);
+}
+
+export async function translateWithDedupe(text: string, targetLocale: string): Promise<string | null> {
+  const staticHit = getStaticTranslation(text, targetLocale);
+  if (staticHit) return staticHit;
+
+  const cachedHit = getCachedTranslation(text, targetLocale);
+  if (cachedHit) return cachedHit;
+
+  const flightKey = `${targetLocale}:${text}`;
+  const existing = inFlightTranslations.get(flightKey);
+  if (existing) return existing;
+
+  const promise = (async () => {
+    try {
+      const response = await fetch('/api/translate', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          text,
+          sourceLocale: 'en',
+          targetLocale,
+          type: 'text',
+        }),
+      });
+      const data = await response.json();
+      if (data?.success && typeof data.result === 'string') {
+        setCachedTranslation(text, targetLocale, data.result);
+        return data.result;
+      }
+      return null;
+    } catch {
+      return null;
+    } finally {
+      inFlightTranslations.delete(flightKey);
+    }
+  })();
+
+  inFlightTranslations.set(flightKey, promise);
+  return promise;
 }

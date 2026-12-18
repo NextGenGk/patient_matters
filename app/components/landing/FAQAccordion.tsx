@@ -38,7 +38,7 @@ export default function FAQAccordion() {
             Frequently Answered Questions
           </TranslatedText>
           <p className="body-md text-forest-600/70 mb-8">
-            <TranslatedText>Have questions about bookings, platform fees, or AI matching? Find quick answers here.</TranslatedText>
+            <TranslatedText>Have questions about bookings, consultations, or AI matching? Find quick answers here.</TranslatedText>
           </p>
 
           {/* Patient / Doctor Switcher Buttons */}

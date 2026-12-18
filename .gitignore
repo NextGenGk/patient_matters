@@ -41,3 +41,6 @@ mobile/.claude/
 mobile/scratch/
 mobile/*.log
 mobile/*.tsbuildinfo
+
+# local db dumps
+backups/

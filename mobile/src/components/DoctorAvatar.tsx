@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { View, Text, Image, ImageStyle, StyleProp, StyleSheet } from 'react-native';
+import { View, Text, ImageStyle, StyleProp, StyleSheet } from 'react-native';
+import { Image } from 'expo-image';
 
 interface DoctorAvatarProps {
   // Real profile image from database or cloud storage
@@ -33,8 +34,9 @@ export function DoctorAvatar({ uri, seed, style }: DoctorAvatarProps) {
       <Image
         source={{ uri }}
         onError={() => setFailed(true)}
-        style={style}
-        resizeMode="cover"
+        style={style as any}
+        contentFit="cover"
+        cachePolicy="memory-disk"
         accessibilityLabel="Doctor profile photo"
       />
     );

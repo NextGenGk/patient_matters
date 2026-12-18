@@ -26,9 +26,10 @@ export async function POST(req: NextRequest) {
     }
 
     // 1. Transcribe with ElevenLabs (model_id: scribe_v2)
+    const uploadName = (audioFile instanceof File && audioFile.name) ? audioFile.name : 'recording.webm';
     const elFormData = new FormData();
     elFormData.append('model_id', 'scribe_v2');
-    elFormData.append('file', audioFile, 'recording.m4a');
+    elFormData.append('file', audioFile, uploadName);
 
     const elResponse = await fetch(ELEVENLABS_STT_URL, {
       method: 'POST',
