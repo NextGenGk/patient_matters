@@ -62,11 +62,6 @@ async function getRealDoctorsWithAI(symptoms: string, location = '') {
                 AND COALESCE(u.is_active, false) = true
                 AND u.role = 'doctor'
                 AND u.name IS NOT NULL AND TRIM(u.name) <> ''
-                AND u.phone IS NOT NULL AND TRIM(u.phone) <> ''
-                -- AND u.profile_image_url IS NOT NULL
-                -- AND d.specialization IS NOT NULL
-                 -- AND d.qualification IS NOT NULL
-                AND d.years_of_experience IS NOT NULL AND d.years_of_experience > 0
                 AND d.consultation_fee IS NOT NULL AND d.consultation_fee > 0
                 AND d.city IS NOT NULL AND TRIM(d.city) <> ''
                 AND d.state IS NOT NULL AND TRIM(d.state) <> ''
@@ -104,14 +99,16 @@ async function getRealDoctorsWithAI(symptoms: string, location = '') {
             ? poolForSymptomMatch.filter((doctor: any) => {
                 const doctorSpecs = doctor.specialization || [];
                 const customSpecs = doctor.custom_specializations || '';
+                const bioAndName = `${doctor.bio || ''} ${doctor.name || ''} ${doctor.clinic_name || ''}`.toLowerCase();
 
                 const specsMatch = relevantSpecs.some(spec =>
                     doctorSpecs.some((dSpec: string) => dSpec.toLowerCase().includes(spec.toLowerCase()) || spec.toLowerCase().includes(dSpec.toLowerCase()))
                 );
 
-                const customKeywords = customSpecs.toLowerCase().split(',').map((k: string) => k.trim());
+                const customKeywords = customSpecs.toLowerCase().split(',').map((k: string) => k.trim()).filter(Boolean);
                 const keywordsMatch = symptomKeywords.some(symptom =>
-                    customKeywords.some((keyword: string) => keyword.includes(symptom) || symptom.includes(keyword))
+                    customKeywords.some((keyword: string) => keyword.includes(symptom) || symptom.includes(keyword)) ||
+                    bioAndName.includes(symptom)
                 );
 
                 return specsMatch || keywordsMatch;
@@ -131,47 +128,57 @@ function analyzeSymptoms(symptoms: string): string[] {
     const symptomsLower = symptoms.toLowerCase();
     const specializations: string[] = [];
 
-    if (symptomsLower.match(/digest|stomach|bloat|constip|diarr|acid|gas|ibs/)) {
-        specializations.push('Panchakarma Specialist', 'Kayachikitsa (Internal Medicine)');
+    if (symptomsLower.match(/digest|stomach|bloat|constip|diarr|acid|gas|ibs|fever|cold|flu|diabetes|sugar|thyroid|bp|hypertension|general|physician/)) {
+        specializations.push('General Medicine', 'Internal Medicine', 'Diabetology', 'Panchakarma Specialist', 'Kayachikitsa (Internal Medicine)');
     }
-    if (symptomsLower.match(/stress|anxiety|sleep|insomnia|depress|mental|mind/)) {
-        specializations.push('Rasayana (Rejuvenation)', 'Swasthavritta (Preventive Medicine)');
+    if (symptomsLower.match(/stress|anxiety|sleep|insomnia|depress|mental|mind|immunity/)) {
+        specializations.push('General Medicine', 'Internal Medicine', 'Rasayana (Rejuvenation)', 'Swasthavritta (Preventive Medicine)');
     }
     if (symptomsLower.match(/pain|joint|arthrit|back|neck|muscle|inflam/)) {
-        specializations.push('Panchakarma Specialist', 'Kayachikitsa (Internal Medicine)');
+        specializations.push('General Medicine', 'Internal Medicine', 'Panchakarma Specialist', 'Kayachikitsa (Internal Medicine)');
     }
-    if (symptomsLower.match(/skin|rash|eczema|psoriasis|acne|itch/)) {
-        specializations.push('Kayachikitsa (Internal Medicine)');
+    if (symptomsLower.match(/skin|rash|eczema|psoriasis|acne|itch|hair|dermat|cosmet/)) {
+        specializations.push('Dermatology', 'Cosmetology', 'Kayachikitsa (Internal Medicine)');
     }
-    if (symptomsLower.match(/cough|cold|asthma|breath|lung|respirat/)) {
-        specializations.push('Kayachikitsa (Internal Medicine)', 'Shalakya Tantra (ENT & Ophthalmology)');
+    if (symptomsLower.match(/eye|vision|cataract|glaucoma|ophthal/)) {
+        specializations.push('Ophthalmology', 'Shalakya Tantra (ENT & Ophthalmology)');
     }
-    if (symptomsLower.match(/period|menstrual|pregnan|fertility|pcos/)) {
-        specializations.push('Prasuti Tantra (Gynecology & Obstetrics)');
+    if (symptomsLower.match(/ear|nose|throat|ent|sinus|tonsil|cough|asthma|breath|lung|respirat/)) {
+        specializations.push('ENT', 'Otorhinolaryngology', 'General Medicine', 'Kayachikitsa (Internal Medicine)', 'Shalakya Tantra (ENT & Ophthalmology)');
+    }
+    if (symptomsLower.match(/heart|cardio|chest|palpitation|cholesterol|angina/)) {
+        specializations.push('Cardiology', 'Interventional Cardiology', 'Internal Medicine');
+    }
+    if (symptomsLower.match(/period|menstrual|pregnan|fertility|pcos|gynec/)) {
+        specializations.push('Gynecology', 'Prasuti Tantra (Gynecology & Obstetrics)');
     }
     if (symptomsLower.match(/child|baby|infant|pediatric/)) {
-        specializations.push('Kaumara Bhritya (Pediatrics)');
+        specializations.push('Pediatrics', 'Kaumara Bhritya (Pediatrics)');
     }
     if (specializations.length === 0) {
-        specializations.push('General Ayurveda');
+        specializations.push('General Medicine', 'Internal Medicine', 'General Ayurveda');
     }
 
     return [...new Set(specializations)];
 }
 
 function mapDoctorsToRecommendations(doctors: any[], symptoms: string, relevantSpecs: string[]) {
-    return doctors.slice(0, 3).map((doctor) => {
+    return doctors.map((doctor) => {
         const doctorSpecs = doctor.specialization || [];
-        const matchCount = relevantSpecs.filter(spec => doctorSpecs.includes(spec)).length;
-        const matchScore = Math.min(98, 85 + (matchCount * 5) + Math.random() * 3);
-        const primarySpec = doctorSpecs.find((spec: string) => relevantSpecs.includes(spec)) || doctorSpecs[0] || 'General Ayurveda';
+        const matchCount = relevantSpecs.filter(spec =>
+            doctorSpecs.some((dSpec: string) => dSpec.toLowerCase().includes(spec.toLowerCase()) || spec.toLowerCase().includes(dSpec.toLowerCase()))
+        ).length;
+        const matchScore = Math.min(98, 85 + (matchCount * 5));
+        const primarySpec = doctorSpecs.find((dSpec: string) =>
+            relevantSpecs.some(spec => dSpec.toLowerCase().includes(spec.toLowerCase()) || spec.toLowerCase().includes(dSpec.toLowerCase()))
+        ) || doctorSpecs[0] || 'General Medicine';
         const clinicLocation = parseClinicGeo(doctor.address_line2);
         const clinicAddress = formatClinicAddress(doctor);
 
         return {
             name: doctor.user?.name || ` ${doctor.qualification}`,
             specialization: primarySpec,
-            experience: doctor.yearsOfExperience || 5,
+            experience: doctor.yearsOfExperience ?? 0,
             fee: Number(doctor.consultationFee) || 500,
             location: [doctor.city, doctor.state].filter(Boolean).join(', ') || clinicLocation?.label || 'India',
             clinicLocation,
@@ -188,7 +195,7 @@ function mapDoctorsToRecommendations(doctors: any[], symptoms: string, relevantS
             did: doctor.did,
             profileImageUrl: doctor.user?.profileImageUrl || null,
         };
-    }).sort((a, b) => b.matchScore - a.matchScore);
+    }).sort((a, b) => b.matchScore - a.matchScore).slice(0, 6);
 }
 
 function getReasonForRecommendation(specialization: string, symptoms: string): string {

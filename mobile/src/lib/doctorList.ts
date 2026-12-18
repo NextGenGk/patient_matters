@@ -52,5 +52,5 @@ export function cleanDoctorList(list: any[]): any[] {
   });
 }
 
-/** The AI endpoint refuses anything shorter, so screens should refuse it before the round trip. */
-export const MIN_SYMPTOM_LENGTH = 10;
+/** The AI endpoint refuses anything shorter than 3 characters, so screens should refuse it before the round trip. */
+export const MIN_SYMPTOM_LENGTH = 3;

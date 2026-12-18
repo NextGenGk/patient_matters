@@ -48,7 +48,7 @@ export default function AIResultsPanel({
   isAuthenticated,
 }: AIResultsPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const [platformFee, setPlatformFee] = useState<number>(20);
+  const [platformFee, setPlatformFee] = useState<number>(0);
   const [reviewDoctor, setReviewDoctor] = useState<DoctorRecommendation | null>(
     null,
   );
@@ -204,7 +204,7 @@ export default function AIResultsPanel({
                       </span>
                     </div>
 
-                    <h3 className="text-[15px] sm:text-base font-bold text-forest-900 tracking-tight mb-1 leading-tight truncate">
+                    <h3 className="text-xl sm:text-2xl font-bold text-forest-900 tracking-tight mb-1.5 leading-snug">
                       {doctor.name}
                     </h3>
 
@@ -396,9 +396,11 @@ export default function AIResultsPanel({
                       <span className="text-base sm:text-lg font-bold text-forest-900 leading-none [font-variant-numeric:tabular-nums]">
                         ₹{Number(reviewDoctor.fee + platformFee).toFixed(2)}
                       </span>
-                      <span className="text-[10px] font-medium text-forest-700/70">
-                        Includes platform fee
-                      </span>
+                      {platformFee > 0 && (
+                        <span className="text-[10px] font-medium text-forest-700/70">
+                          Includes platform fee
+                        </span>
+                      )}
                     </div>
                   </div>
 

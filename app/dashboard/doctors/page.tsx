@@ -35,7 +35,7 @@ export default function DoctorsPage() {
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   const [transliteratedNames, setTransliteratedNames] = useState<Record<string, string>>({});
-  const [platformFee, setPlatformFee] = useState<number>(20);
+  const [platformFee, setPlatformFee] = useState<number>(0);
 
   const hasFetched = useRef(false);
 

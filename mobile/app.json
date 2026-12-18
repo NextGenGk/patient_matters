@@ -7,6 +7,12 @@
     "icon": "./assets/images/app-icon.png",
     "scheme": "aurasutrapatient",
     "userInterfaceStyle": "automatic",
+    "runtimeVersion": {
+      "policy": "appVersion"
+    },
+    "updates": {
+      "url": "https://u.expo.dev/b607510d-2304-4822-9e66-4e94ae2e01c5"
+    },
     "androidNavigationBar": {
       "barStyle": "light-content",
       "backgroundColor": "#048256"

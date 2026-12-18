@@ -128,7 +128,12 @@ export default function DoctorsPage() {
         body: JSON.stringify({ symptoms }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setSearchError(data?.error || data?.message || 'Could not fetch AI doctor matches.');
+        return;
+      }
+
       const list = normalizeDoctorList(data);
 
       if (!list) {

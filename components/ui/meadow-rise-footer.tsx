@@ -1424,8 +1424,8 @@ const MRF_CSS = `
 }
 .mrf-in .mrf-rule { transform: none; }
 .mrf-bottom p { margin: 0; font-size: 14px; line-height: 1.35; }
-.mrf-legal { list-style: none; margin: 0; padding: 0; display: flex; gap: 28px; }
-.mrf-legal .mrf-link { font-size: 14px; }
+.mrf-legal { list-style: none; margin: 0; padding: 0; display: flex; flex-wrap: wrap; gap: 12px 24px; }
+.mrf-legal .mrf-link { font-size: 14px; white-space: nowrap; }
 .mrf-spacer { flex: 1 0 clamp(48px, 9vw, 120px); }
 
 @media (prefers-reduced-motion: reduce) {

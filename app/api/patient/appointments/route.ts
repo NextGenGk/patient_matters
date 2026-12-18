@@ -69,7 +69,7 @@ export async function GET() {
                          AND a2.status NOT IN ('completed', 'cancelled')
                          AND COALESCE(a2.queue_status, 'waiting') IN ('waiting', 'called')
                          AND a2.token_number IS NOT NULL
-                         AND a2.token_number < a.token_number
+                         AND COALESCE(a2.queue_order, a2.token_number) < COALESCE(a.queue_order, a.token_number)
                      )
                      ELSE 0
                    END as patients_ahead
@@ -141,6 +141,8 @@ export async function GET() {
                 patientsAhead: Number(apt.patients_ahead || 0),
                 queuePaused: Boolean(apt.queue_paused),
                 estimatedStartAt: apt.estimated_start_at || null,
+                etaSource: apt.eta_source || 'auto',
+                cashCollectedAt: apt.cash_collected_at || null,
                 paymentMethod: apt.payment_method || 'online',
                 estimatedWaitMinutes:
                     apt.mode === 'offline' && apt.token_number && !['completed', 'cancelled'].includes(apt.status)

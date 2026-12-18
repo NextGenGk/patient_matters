@@ -43,7 +43,7 @@ export default function BookAppointmentPage() {
   const [showSuccess, setShowSuccess] = useState(false);
   const [consentAgreed, setConsentAgreed] = useState(false);
 
-  const [platformFee, setPlatformFee] = useState<number>(20);
+  const [platformFee, setPlatformFee] = useState<number>(0);
   const [promoValid, setPromoValid] = useState(false);
   const [promoError, setPromoError] = useState('');
   const [promoLoading, setPromoLoading] = useState(false);
@@ -574,7 +574,7 @@ export default function BookAppointmentPage() {
           </div>
           <div className="flex items-center gap-1.5 mt-3 text-forest-400">
             <ShieldCheck className="w-4 h-4" />
-            <p className="text-xs"><TranslatedText>{mode === 'offline' && paymentMethod === 'cash' ? 'Token issued immediately; pay cash at clinic desk' : 'Secure payment powered by Razorpay'}</TranslatedText></p>
+            <p className="text-xs"><TranslatedText>{mode === 'offline' && paymentMethod === 'cash' ? 'Pay cash at clinic desk; token assigned on doctor acceptance' : 'Secure payment powered by Razorpay'}</TranslatedText></p>
           </div>
         </div>
 

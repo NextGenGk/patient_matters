@@ -9,7 +9,7 @@ import {
   ShieldCheck, FileText, Clock, Star,
 } from 'lucide-react';
 
-export const PLATFORM_FEE = 20;
+export const PLATFORM_FEE = 0;
 
 export const SPECIALTIES = [
   { icon: Leaf,        label: 'Ayurveda',          color: '#22854a', bg: '#e4f5ec', count: '24+', desc: 'Ancient science of life', image: '/ayurveda_specialty.png' },
@@ -98,7 +98,7 @@ export const DOCTOR_AVATARS = [
 ];
 
 export const FAQS = [
-  { q: 'Is the AI doctor search free to use?', a: 'Yes — searching for doctors is completely free. You only pay when you book an appointment (doctor fee + ₹20 platform fee).' },
+  { q: 'Is the AI doctor search free to use?', a: 'Yes — searching for doctors is completely free. You only pay the doctor consultation fee when you book an appointment.' },
   { q: 'Are the doctors on AuraSutra verified?', a: 'Every doctor is manually vetted for credentials, years of experience, and patient satisfaction scores before going live.' },
   { q: 'Can I consult online or only in-person?', a: "Both! You can book video consultations or in-clinic appointments depending on the doctor's availability and your preference." },
   { q: 'Is the platform available in Hindi?', a: 'Yes — AuraSutra is fully bilingual. Describe symptoms, read prescriptions, and navigate the platform entirely in Hindi.' },
@@ -107,10 +107,10 @@ export const FAQS = [
 ];
 
 export const DOCTOR_FAQS = [
-  { q: 'How do doctors join AuraSutra?', a: 'Practitioners can register through the AuraSutra Doctor portal (doctor.aurasutra.org). Every doctor is manually vetted for credentials and years of experience before going live.' },
+  { q: 'How do doctors join AuraSutra?', a: 'Practitioners can register through the AuraSutra Doctor portal. Every doctor is manually vetted for credentials and years of experience before going live.' },
   { q: 'What consultation modes are supported?', a: 'You can conduct both live video consultations and in-clinic appointments, complete with real-time appointment status updates and consultation chat.' },
   { q: 'How does the live OPD queue work for clinics?', a: 'For in-clinic appointments, patients receive a live token number and real-time queue updates so they arrive when their turn approaches.' },
   { q: 'Can doctors send digital prescriptions?', a: 'Yes — digital prescriptions sync directly to the patient dashboard with built-in medicine adherence tracking and dose reminders.' },
   { q: 'Does the platform support Hindi and English?', a: 'Yes — AuraSutra is bilingual in Hindi and English, including voice-to-text symptom input so patients can describe their symptoms clearly.' },
-  { q: 'How do consultation fees and payments work?', a: 'Patients pay your consultation fee plus a ₹20 platform fee at booking, with full transaction tracking and automated refund handling on cancellations.' },
+  { q: 'How do consultation fees and payments work?', a: 'Patients pay your consultation fee at booking, with full transaction tracking and automated refund handling on cancellations.' },
 ];

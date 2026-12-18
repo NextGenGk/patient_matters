@@ -48,6 +48,8 @@ export function useProfileStore() {
 
 import { Alert } from 'react-native';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
+import { clearAllApiCaches, getOrFetchCached } from '../lib/apiCache';
+import { useAppointmentStore } from '../store/appointmentStore';
 
 export function usePatientIdentity(token: any) {
   const { user } = useUser();
@@ -57,19 +59,14 @@ export function usePatientIdentity(token: any) {
 
   useEffect(() => {
     if (user?.id) {
+      let cancelled = false;
       const baseData = {
         name: user.fullName || user.firstName || 'New Patient',
         profileImageUrl: user.imageUrl || '',
       };
 
-      // Always resolve identity through dev-sync-user so the returned uid/pid
-      // correspond to real rows. The endpoint derives the account from the Clerk
-      // session, so the bearer token is required — identity is no longer taken
-      // from the request body.
       const getAuthToken = typeof token === 'function' ? token : async () => token;
 
-      // Clerk can still be hydrating on first mount. Retry once on 401 so the
-      // identity sync isn't failed by a cold-start race with a missing token.
       const syncOnce = async () => {
         const r = await fetchWithAuth('/api/dev-sync-user', getAuthToken, { method: 'POST' });
         let b: any = null;
@@ -82,55 +79,72 @@ export function usePatientIdentity(token: any) {
         return { res: r, body: b };
       };
 
-      (async () => {
-      let { res, body } = await syncOnce();
-      if (res.status === 401 && (!body || !body.uid)) {
-        await new Promise(request => setTimeout(request, 1000));
-        ({ res, body } = await syncOnce());
-      }
+      getOrFetchCached(
+        `identity:${user.id}`,
+        10 * 60_000,
+        async () => {
+          let { res, body } = await syncOnce();
+          if (res.status === 401 && (!body || !body.uid)) {
+            await new Promise((resolve) => setTimeout(resolve, 1000));
+            ({ res, body } = await syncOnce());
+          }
 
-      // A doctor opening the patient app is authenticated but not a patient.
-      // Sign the session out rather than leaving a half-usable portal open.
-      if (res.status === 403 || body.code === 'ROLE_MISMATCH') {
-        await signOut();
-        if (globalShowAlert) { globalShowAlert('Doctor Account Detected', 'This account is registered as a doctor. Please use the doctor app to sign in.'); } else { Alert.alert('Wrong account type', 'This account is registered as a doctor. Please use the doctor app to sign in.'); }
-        return;
-      }
+          if (res.status === 403 || body?.code === 'ROLE_MISMATCH') {
+            clearAllApiCaches();
+            useAppointmentStore.getState().clearAppointments();
+            await signOut();
+            if (globalShowAlert) {
+              globalShowAlert('Doctor Account Detected', 'This account is registered as a doctor. Please use the doctor app to sign in.');
+            } else {
+              Alert.alert('Wrong account type', 'This account is registered as a doctor. Please use the doctor app to sign in.');
+            }
+            return null;
+          }
 
-      if (!body?.uid) {
-        console.warn('[usePatientIdentity] Sync returned no uid:', body);
-        setData(baseData);
-        setIsLoading(false);
-        return;
-      }
+          if (!body?.uid) {
+            console.warn('[usePatientIdentity] Sync returned no uid:', body);
+            return baseData;
+          }
 
-      // Prefer the real DB name (users.name) so the video call and UI show the
-      // actual patient name. This used to be a bare `fetch` with no
-      // Authorization header and a `?uid=` selector, so it always 401'd and the
-      // catch silently swallowed it — the API now resolves the profile from the
-      // session, so no uid is sent.
-      try {
-        const profileRes = await fetchWithAuth('/api/patient/profile', getAuthToken);
-        const profile = profileRes.ok ? await profileRes.json() : null;
-        const dbName = profile?.user?.name;
-        const dbImage = profile?.user?.profile_image_url || profile?.user?.profileImageUrl;
-        setData({
-          ...baseData,
-          name: dbName || baseData.name,
-          profileImageUrl: dbImage || baseData.profileImageUrl,
-          profile_image_url: dbImage || baseData.profileImageUrl,
-          uid: body.uid,
-          pid: body.pid || body.uid,
+          try {
+            const profileRes = await fetchWithAuth('/api/patient/profile', getAuthToken);
+            const profile = profileRes.ok ? await profileRes.json() : null;
+            const dbName = profile?.user?.name;
+            const dbImage = profile?.user?.profile_image_url || profile?.user?.profileImageUrl;
+            return {
+              ...baseData,
+              name: dbName || baseData.name,
+              profileImageUrl: dbImage || baseData.profileImageUrl,
+              profile_image_url: dbImage || baseData.profileImageUrl,
+              uid: body.uid,
+              pid: body.pid || body.uid,
+            };
+          } catch {
+            return { ...baseData, uid: body.uid, pid: body.pid || body.uid };
+          }
+        },
+        (val) => Boolean(val && (val as any).uid),
+      )
+        .then((resolved) => {
+          if (!cancelled && resolved) setData(resolved);
+        })
+        .catch((err) => {
+          console.error(err);
+          const reason = err instanceof Error ? err.message : String(err);
+          console.warn('[usePatientIdentity] Could not reach backend:', reason);
+          if (!cancelled) setData(baseData);
+        })
+        .finally(() => {
+          if (!cancelled) setIsLoading(false);
         });
-      } catch {
-        setData({ ...baseData, uid: body.uid, pid: body.pid || body.uid });
-      }
-    })().catch(err => {
-        console.error(err);
-        const reason = err instanceof Error ? err.message : String(err);
-        console.warn('[usePatientIdentity] Could not reach backend:', reason); setData(baseData);
-      }).finally(() => setIsLoading(false));
+
+      return () => {
+        cancelled = true;
+      };
     } else {
+      clearAllApiCaches();
+      useAppointmentStore.getState().clearAppointments();
+      setData({ uid: null, pid: null });
       setIsLoading(false);
     }
   }, [user?.id]);

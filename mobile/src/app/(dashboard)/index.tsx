@@ -1,17 +1,21 @@
-import React, { useRef, useState, useCallback, useEffect } from 'react';
+import React, { useRef, useState, useCallback, useEffect, useMemo } from 'react';
 import { View, Text, ScrollView, TouchableOpacity, StyleSheet, ActivityIndicator, Image, ImageBackground, TextInput, Modal, RefreshControl, Platform, StatusBar } from 'react-native';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
-import { Bell, Search, Star, Heart, Activity, ChevronRight, Microscope, User, Mic, Calendar, Pill, X, ArrowRight, Plus, Wallet, MapPin } from 'lucide-react-native';
+import { Bell, Search, Star, Heart, Activity, ChevronRight, Microscope, User, Mic, Calendar, Pill, X, ArrowRight, Plus, Wallet, MapPin, SlidersHorizontal } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import { DoctorProfileModal } from '../../components/DoctorProfileModal';
 import { DoctorResultCard } from '../../components/DoctorResultCard';
+import { AppointmentBanner } from '../../components/AppointmentBanner';
 import { HealthHeaderPattern } from '../../components/HealthHeaderPattern';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchWithAuth } from '../../lib/fetchWithAuth';
+import { getOrFetchCached, invalidateCachePrefix } from '../../lib/apiCache';
 import { normalizeDoctorList, cleanDoctorList, MIN_SYMPTOM_LENGTH } from '../../lib/doctorList';
 import { getPatientLocation, sortDoctorsByLocation } from '../../lib/locationSearch';
 import { useAuthToken, usePatientIdentity } from '../../hooks/stubs';
 import { useVoiceSearchStore } from '../../store/voiceSearchStore';
+import { useAppointmentStore } from '../../store/appointmentStore';
+import { selectUpcomingAppointment } from '../../lib/upcomingAppointment';
 import { useNotificationFeed } from '../../components/NotificationFeedProvider';
 import { useFocusEffect } from 'expo-router';
 
@@ -33,6 +37,39 @@ const FONTS = {
   bold: 'DMSans_700Bold',
 };
 
+type PopularSortMode = 'top_rated' | 'fee_low' | 'experience';
+
+function getDoctorSpecs(doctor: any): string[] {
+  if (Array.isArray(doctor?.specialization)) return doctor.specialization.map(String).filter(Boolean);
+  if (typeof doctor?.specialization === 'string' && doctor.specialization) return [doctor.specialization];
+  return [];
+}
+
+function getDoctorAvgRating(doctor: any): number | null {
+  const raw = doctor?.avg_rating ?? doctor?.avgRating ?? doctor?.averageRating ?? null;
+  if (raw == null) return null;
+  const n = Number(raw);
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+function getDoctorFee(doctor: any): number {
+  const raw = doctor?.consultation_fee ?? doctor?.consultationFee ?? doctor?.fee ?? 0;
+  const n = Number(raw);
+  return Number.isFinite(n) ? n : 0;
+}
+
+function sortByRatingDesc(a: any, b: any): number {
+  const ra = getDoctorAvgRating(a);
+  const rb = getDoctorAvgRating(b);
+  if (ra == null && rb == null) return 0;
+  if (ra == null) return 1;
+  if (rb == null) return -1;
+  if (rb !== ra) return rb - ra;
+  const tb = Number(b?.total_reviews ?? b?.totalReviews ?? 0) || 0;
+  const ta = Number(a?.total_reviews ?? a?.totalReviews ?? 0) || 0;
+  return tb - ta;
+}
+
 export default function Dashboard() {
   const searchInputRef = useRef<TextInput>(null);
   const router = useRouter();
@@ -51,6 +88,58 @@ export default function Dashboard() {
   const [modalVisible, setModalVisible] = useState(false);
   const [profileName, setProfileName] = useState<string>('');
   const [profileImage, setProfileImage] = useState<string>('');
+  const [selectedSpec, setSelectedSpec] = useState<string>('all');
+  const [selectedCity, setSelectedCity] = useState<string>('all');
+  const [minRating, setMinRating] = useState<number>(0);
+  const [popularSort, setPopularSort] = useState<PopularSortMode>('top_rated');
+  const [showPopularFilters, setShowPopularFilters] = useState(false);
+
+  const allSpecs = useMemo(
+    () => Array.from(new Set(doctors.flatMap(getDoctorSpecs))).sort(),
+    [doctors],
+  );
+  const allCities = useMemo(
+    () => Array.from(new Set(doctors.map((d) => String(d?.city || '').trim()).filter(Boolean))).sort(),
+    [doctors],
+  );
+
+  const activePopularFilterCount =
+    (selectedSpec !== 'all' ? 1 : 0) +
+    (selectedCity !== 'all' ? 1 : 0) +
+    (minRating > 0 ? 1 : 0) +
+    (popularSort !== 'top_rated' ? 1 : 0);
+
+  const popularDoctors = useMemo(() => {
+    const filtered = doctors.filter((doc) => {
+      if (selectedSpec !== 'all' && !getDoctorSpecs(doc).includes(selectedSpec)) return false;
+      if (selectedCity !== 'all' && String(doc?.city || '').trim() !== selectedCity) return false;
+      if (minRating > 0) {
+        const r = getDoctorAvgRating(doc);
+        if (r == null || r < minRating) return false;
+      }
+      return true;
+    });
+
+    if (popularSort === 'fee_low') {
+      filtered.sort((a, b) => getDoctorFee(a) - getDoctorFee(b));
+    } else if (popularSort === 'experience') {
+      filtered.sort(
+        (a, b) =>
+          (Number(b?.years_of_experience ?? b?.yearsOfExperience ?? 0) || 0) -
+          (Number(a?.years_of_experience ?? a?.yearsOfExperience ?? 0) || 0),
+      );
+    } else {
+      filtered.sort(sortByRatingDesc);
+    }
+
+    return filtered.slice(0, 10);
+  }, [doctors, selectedSpec, selectedCity, minRating, popularSort]);
+
+  const cachedAppointments = useAppointmentStore((state) => state.appointments);
+  const upcomingAppointment = useMemo(
+    () => selectUpcomingAppointment(cachedAppointments),
+    [cachedAppointments],
+  );
 
   // Search state is deliberately kept apart from `doctors` above: that list is the dashboard's
   // "top specialists" strip and must not be replaced by search output or by an empty result.
@@ -85,10 +174,22 @@ export default function Dashboard() {
         const clientDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const clientTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:00`;
 
-        const [profileRes, statRes, docRes, adherenceRes] = await Promise.all([
+        if (isPullToRefresh) {
+          invalidateCachePrefix('patient:doctors:');
+          invalidateCachePrefix('patient:appointments:');
+        }
+        const [profileRes, statRes, docData, adherenceRes] = await Promise.all([
           fetchWithAuth('/api/patient/profile', resolvedToken).catch(() => null),
           fetchWithAuth('/api/patient/dashboard', resolvedToken).catch(() => null),
-          fetchWithAuth('/api/doctors/find-all', resolvedToken).catch(() => null),
+          getOrFetchCached(
+            'patient:doctors:find-all:none',
+            60_000,
+            async () => {
+              const r = await fetchWithAuth('/api/doctors/find-all', resolvedToken);
+              return r.json();
+            },
+            (d) => Boolean(d?.success),
+          ).catch(() => null),
           fetchWithAuth(`/api/patient/adherence/stats?client_date=${clientDate}&client_time=${clientTime}`, resolvedToken).catch(() => null),
         ]);
 
@@ -108,11 +209,8 @@ export default function Dashboard() {
           }
         }
 
-        if (docRes) {
-          const docData = await docRes.json().catch(() => null);
-          if (docData?.success && docData?.doctors) {
-            setDoctors(cleanDoctorList(docData.doctors).slice(0, 3));
-          }
+        if (docData?.success && docData?.doctors) {
+          setDoctors(cleanDoctorList(docData.doctors).sort(sortByRatingDesc));
         }
 
         if (adherenceRes) {
@@ -183,7 +281,12 @@ export default function Dashboard() {
         body: JSON.stringify({ symptoms }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setSearchError(data?.error || data?.message || 'Could not fetch AI doctor matches.');
+        return;
+      }
+
       const list = normalizeDoctorList(data);
 
       if (!list) {
@@ -232,7 +335,12 @@ export default function Dashboard() {
 
       const endpoint = `/api/doctors/find-all?lat=${encodeURIComponent(loc.coords.latitude)}&lng=${encodeURIComponent(loc.coords.longitude)}`;
       const response = await fetchWithAuth(endpoint, token);
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setSearchError(data?.error || data?.message || 'Could not fetch AI doctor matches.');
+        return;
+      }
+
       const list = normalizeDoctorList(data);
 
       if (!list) {
@@ -370,34 +478,45 @@ export default function Dashboard() {
         </View>
 
         {/* Banner */}
-        <TouchableOpacity 
-          style={styles.bannerCard} 
-          onPress={() => router.push('/doctors')}
-          activeOpacity={0.9}
-        >
-          <View style={styles.bannerLeftCol}>
-            <View style={styles.careBadge}>
-              <Text style={styles.careBadgeText}>24/7 Care</Text>
+        {upcomingAppointment ? (
+          <AppointmentBanner
+            appointment={upcomingAppointment}
+            onPressDoctor={(doc) => {
+              const matched = doctors.find((d) => d?.did && doc?.did && d.did === doc.did);
+              setSelectedDoctor(matched || doc);
+              setModalVisible(true);
+            }}
+          />
+        ) : (
+          <TouchableOpacity 
+            style={styles.bannerCard} 
+            onPress={() => router.push('/doctors')}
+            activeOpacity={0.9}
+          >
+            <View style={styles.bannerLeftCol}>
+              <View style={styles.careBadge}>
+                <Text style={styles.careBadgeText}>24/7 Care</Text>
+              </View>
+              <Text style={styles.bannerHeadline}>Consult a Doctor{'\n'}Online</Text>
+              <Text style={styles.bannerSubtext}>
+                Get expert medical advice{'\n'}from the comfort of home.
+              </Text>
+              <View style={styles.bannerCta}>
+                <Text style={styles.bannerCtaText}>Book Now</Text>
+                <ArrowRight size={14} color="#FFFFFF" style={{ marginLeft: 6 }} />
+              </View>
             </View>
-            <Text style={styles.bannerHeadline}>Consult a Doctor{'\n'}Online</Text>
-            <Text style={styles.bannerSubtext}>
-              Get expert medical advice{'\n'}from the comfort of home.
-            </Text>
-            <View style={styles.bannerCta}>
-              <Text style={styles.bannerCtaText}>Book Now</Text>
-              <ArrowRight size={14} color="#FFFFFF" style={{ marginLeft: 6 }} />
-            </View>
-          </View>
 
-          <View style={styles.bannerRightCol}>
-            <View style={styles.bannerDoctorCircleBg} />
-            <Image 
-              source={require('../../../assets/images/indian_doctor_banner.png')}
-              style={styles.bannerDoctorPhoto}
-              resizeMode="contain"
-            />
-          </View>
-        </TouchableOpacity>
+            <View style={styles.bannerRightCol}>
+              <View style={styles.bannerDoctorCircleBg} />
+              <Image 
+                source={require('../../../assets/images/indian_doctor_banner.png')}
+                style={styles.bannerDoctorPhoto}
+                resizeMode="contain"
+              />
+            </View>
+          </TouchableOpacity>
+        )}
 
         {/* Quick Links */}
         <View style={styles.section}>
@@ -440,15 +559,158 @@ export default function Dashboard() {
         
         {/* Popular Doctors */}
         <View style={[styles.section, { marginBottom: 4 }]}>
-          <View style={styles.sectionHeader}>
+          <View style={[styles.sectionHeader, { marginBottom: 12 }]}>
             <Text style={styles.sectionTitle}>Popular Doctors</Text>
-            <TouchableOpacity style={styles.seeAll} onPress={() => router.push('/doctors')}>
-               <Text style={styles.seeAllText}>See All</Text>
-               <ChevronRight size={16} color={COLORS.gray} />
-            </TouchableOpacity>
+            <View style={styles.popularHeaderActions}>
+              <TouchableOpacity
+                style={[styles.filterToggleBtn, (showPopularFilters || activePopularFilterCount > 0) && styles.filterToggleBtnActive]}
+                onPress={() => setShowPopularFilters((prev) => !prev)}
+                activeOpacity={0.8}
+              >
+                <SlidersHorizontal
+                  size={14}
+                  color={showPopularFilters || activePopularFilterCount > 0 ? COLORS.white : COLORS.text}
+                />
+                <Text
+                  style={[
+                    styles.filterToggleText,
+                    (showPopularFilters || activePopularFilterCount > 0) && styles.filterToggleTextActive,
+                  ]}
+                >
+                  Filter{activePopularFilterCount > 0 ? ` (${activePopularFilterCount})` : ''}
+                </Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.seeAll} onPress={() => router.push('/doctors')}>
+                <Text style={styles.seeAllText}>See All</Text>
+                <ChevronRight size={16} color={COLORS.gray} />
+              </TouchableOpacity>
+            </View>
           </View>
+
+          {allSpecs.length > 0 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.specChipRow}
+            >
+              <TouchableOpacity
+                style={[styles.specChip, selectedSpec === 'all' && styles.specChipActive]}
+                onPress={() => setSelectedSpec('all')}
+              >
+                <Text style={[styles.specChipText, selectedSpec === 'all' && styles.specChipTextActive]}>
+                  All
+                </Text>
+              </TouchableOpacity>
+              {allSpecs.map((spec) => (
+                <TouchableOpacity
+                  key={spec}
+                  style={[styles.specChip, selectedSpec === spec && styles.specChipActive]}
+                  onPress={() => setSelectedSpec(spec)}
+                >
+                  <Text style={[styles.specChipText, selectedSpec === spec && styles.specChipTextActive]}>
+                    {spec}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+
+          {showPopularFilters && (
+            <View style={styles.filterPanel}>
+              <View style={styles.filterPanelHeader}>
+                <Text style={styles.filterPanelTitle}>Sort & Filter</Text>
+                {activePopularFilterCount > 0 && (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setSelectedSpec('all');
+                      setSelectedCity('all');
+                      setMinRating(0);
+                      setPopularSort('top_rated');
+                    }}
+                  >
+                    <Text style={styles.resetFilterText}>Reset</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              <Text style={styles.filterGroupLabel}>Sort By</Text>
+              <View style={styles.filterOptionWrap}>
+                {[
+                  { key: 'top_rated', label: 'Highest Rated' },
+                  { key: 'fee_low', label: 'Lowest Fee' },
+                  { key: 'experience', label: 'Most Experienced' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={opt.key}
+                    style={[styles.filterOptionChip, popularSort === opt.key && styles.filterOptionChipActive]}
+                    onPress={() => setPopularSort(opt.key as PopularSortMode)}
+                  >
+                    <Text
+                      style={[
+                        styles.filterOptionText,
+                        popularSort === opt.key && styles.filterOptionTextActive,
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              <Text style={styles.filterGroupLabel}>Minimum Rating</Text>
+              <View style={styles.filterOptionWrap}>
+                {[
+                  { val: 0, label: 'Any' },
+                  { val: 4, label: '4.0+ ★' },
+                  { val: 3, label: '3.0+ ★' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={opt.val}
+                    style={[styles.filterOptionChip, minRating === opt.val && styles.filterOptionChipActive]}
+                    onPress={() => setMinRating(opt.val)}
+                  >
+                    <Text
+                      style={[
+                        styles.filterOptionText,
+                        minRating === opt.val && styles.filterOptionTextActive,
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {allCities.length > 0 && (
+                <>
+                  <Text style={styles.filterGroupLabel}>City</Text>
+                  <View style={styles.filterOptionWrap}>
+                    <TouchableOpacity
+                      style={[styles.filterOptionChip, selectedCity === 'all' && styles.filterOptionChipActive]}
+                      onPress={() => setSelectedCity('all')}
+                    >
+                      <Text style={[styles.filterOptionText, selectedCity === 'all' && styles.filterOptionTextActive]}>
+                        All Cities
+                      </Text>
+                    </TouchableOpacity>
+                    {allCities.map((city) => (
+                      <TouchableOpacity
+                        key={city}
+                        style={[styles.filterOptionChip, selectedCity === city && styles.filterOptionChipActive]}
+                        onPress={() => setSelectedCity(city)}
+                      >
+                        <Text style={[styles.filterOptionText, selectedCity === city && styles.filterOptionTextActive]}>
+                          {city}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </>
+              )}
+            </View>
+          )}
           
-          {doctors.map((doctor, index) => (
+          {popularDoctors.map((doctor, index) => (
               <DoctorResultCard
                 key={doctor?.did || index}
                 doctor={doctor}
@@ -459,8 +721,27 @@ export default function Dashboard() {
               />
             ))}
 
-          {doctors.length === 0 && (
-            <Text style={{textAlign: 'center', color: COLORS.gray, marginTop: 20}}>No doctors found. Ensure backend is running.</Text>
+          {popularDoctors.length === 0 && (
+            <View style={styles.emptyDoctorsBox}>
+              <Text style={styles.emptyDoctorsText}>
+                {doctors.length === 0
+                  ? 'No doctors found. Ensure backend is running.'
+                  : 'No doctors match the selected filters.'}
+              </Text>
+              {activePopularFilterCount > 0 && (
+                <TouchableOpacity
+                  style={styles.resetEmptyBtn}
+                  onPress={() => {
+                    setSelectedSpec('all');
+                    setSelectedCity('all');
+                    setMinRating(0);
+                    setPopularSort('top_rated');
+                  }}
+                >
+                  <Text style={styles.resetEmptyBtnText}>Reset Filters</Text>
+                </TouchableOpacity>
+              )}
+            </View>
           )}
 
         </View>
@@ -755,6 +1036,67 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 18, fontFamily: FONTS.bold, color: COLORS.text },
   seeAll: { flexDirection: 'row', alignItems: 'center' },
   seeAllText: { fontSize: 13, fontFamily: FONTS.medium, color: COLORS.gray, marginRight: 2 },
+  popularHeaderActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  filterToggleBtn: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  filterToggleBtnActive: {
+    backgroundColor: COLORS.primary,
+    borderColor: COLORS.primary,
+  },
+  filterToggleText: { fontSize: 12, fontFamily: FONTS.semiBold, color: COLORS.text },
+  filterToggleTextActive: { color: COLORS.white },
+  specChipRow: { gap: 8, paddingBottom: 14 },
+  specChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: COLORS.white,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  specChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  specChipText: { fontSize: 12, fontFamily: FONTS.medium, color: COLORS.text },
+  specChipTextActive: { color: COLORS.white, fontFamily: FONTS.bold },
+  filterPanel: {
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
+  },
+  filterPanelHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  filterPanelTitle: { fontSize: 13, fontFamily: FONTS.bold, color: COLORS.text },
+  resetFilterText: { fontSize: 12, fontFamily: FONTS.bold, color: COLORS.primary },
+  filterGroupLabel: { fontSize: 11, fontFamily: FONTS.semiBold, color: COLORS.gray, marginTop: 8, marginBottom: 6 },
+  filterOptionWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  filterOptionChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: COLORS.background,
+  },
+  filterOptionChipActive: { backgroundColor: COLORS.primaryLight, borderWidth: 1, borderColor: COLORS.primary },
+  filterOptionText: { fontSize: 12, fontFamily: FONTS.medium, color: COLORS.text },
+  filterOptionTextActive: { color: COLORS.primary, fontFamily: FONTS.bold },
+  emptyDoctorsBox: { alignItems: 'center', paddingVertical: 20, gap: 10 },
+  emptyDoctorsText: { textAlign: 'center', color: COLORS.gray, fontFamily: FONTS.regular, fontSize: 13 },
+  resetEmptyBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },
+  resetEmptyBtnText: { color: COLORS.white, fontFamily: FONTS.bold, fontSize: 12 },
   
   quickLinksGrid: { flexDirection: 'row', flexWrap: 'wrap', justifyContent: 'space-between', rowGap: 12 },
   quickLinkBox: { width: '48%', backgroundColor: COLORS.white, borderRadius: 12, padding: 16, borderWidth: 1, borderColor: COLORS.lightGray, position: 'relative', minHeight: 115 },

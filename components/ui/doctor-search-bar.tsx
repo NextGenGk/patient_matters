@@ -162,8 +162,8 @@ export default function DoctorSearchBar({
             {/* Bottom action chips: Location Search, Voice Mic, Submit Arrow */}
             <div className="mt-auto flex flex-wrap items-center gap-2 pt-1.5">
               {/* Location-based search pill */}
-              <div className="inline-flex h-9 items-center gap-2 rounded-full bg-sage-100/80 pl-3.5 pr-2 text-[13px] font-medium text-forest-800 shadow-[inset_0_0_0_1px_rgba(34,133,74,0.12)] focus-within:bg-white focus-within:ring-2 focus-within:ring-forest-500/20">
-                <MapPin className="h-5 w-5 shrink-0 text-forest-600" />
+              <div className="inline-flex h-9 min-w-0 max-w-full items-center gap-1.5 sm:gap-2 rounded-full bg-sage-100/80 pl-3 sm:pl-3.5 pr-1.5 sm:pr-2 text-[13px] font-medium text-forest-800 shadow-[inset_0_0_0_1px_rgba(34,133,74,0.12)] focus-within:bg-white focus-within:ring-2 focus-within:ring-forest-500/20">
+                <MapPin className="h-4 w-4 sm:h-5 sm:w-5 shrink-0 text-forest-600" />
                 <input
                   type="text"
                   value={location}
@@ -176,7 +176,7 @@ export default function DoctorSearchBar({
                   }}
                   placeholder="City / Location"
                   aria-label="Filter by city or location"
-                  className="w-[115px] sm:w-[140px] border-none bg-transparent text-[15px] text-forest-900 outline-none placeholder:text-forest-700/50"
+                  className="w-[105px] sm:w-[140px] min-w-0 border-none bg-transparent text-[13.5px] sm:text-[15px] text-forest-900 outline-none placeholder:text-forest-700/50"
                 />
                 <button
                   type="button"
