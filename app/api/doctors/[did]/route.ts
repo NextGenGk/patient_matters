@@ -40,20 +40,7 @@ export async function GET(
             LIMIT 1
         `;
 
-                if (!doctor) return null;
-
-                return {
-                    ...doctor,
-                    yearsOfExperience: doctor.years_of_experience,
-                    consultationFee: doctor.consultation_fee,
-                    verificationStatus: doctor.is_verified ? 'verified' : 'pending',
-                    user: { name: doctor.name, email: doctor.email, phone: doctor.phone, profileImageUrl: doctor.profile_image_url }
-                };
-            },
-            (val) => val !== null,
-        );
-
-        if (!formattedDoctor) {
+        if (!doctor) {
             return NextResponse.json({ error: 'Doctor not found' }, { status: 404 });
         }
 
