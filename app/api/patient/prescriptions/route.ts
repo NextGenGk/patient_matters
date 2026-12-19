@@ -12,64 +12,69 @@ export async function GET() {
 
         const pid = auth.data.pid;
 
-        // Get all SENT prescriptions for patient
+        // Fetch sent prescriptions and doctor details in one JOIN (eliminates N+1 query per prescription)
         const prescriptions = await sql`
-            SELECT * FROM prescriptions
-            WHERE pid = ${pid} AND is_active = true AND sent_to_patient = true
-            ORDER BY created_at DESC
+            SELECT
+                p.prescription_id, p.aid, p.pid, p.did, p.diagnosis, p.medicines, p.symptoms,
+                p.instructions, p.ai_suggestions, p.is_active, p.sent_to_patient, p.sent_at, p.created_at, p.updated_at,
+                d.did AS doc_did, d.specialization AS doc_specialization, d.qualification AS doc_qualification,
+                d.years_of_experience AS doc_years_of_experience, d.bio AS doc_bio,
+                u.name AS doc_name,
+                CASE WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL ELSE u.profile_image_url END AS doc_profile_image_url
+            FROM prescriptions p
+            LEFT JOIN doctors d ON p.did = d.did
+            LEFT JOIN users u ON d.uid = u.uid
+            WHERE p.pid = ${pid} AND p.is_active = true AND p.sent_to_patient = true
+            ORDER BY p.created_at DESC
+            LIMIT 100
         `;
 
-        // Add doctor info to each prescription
-        const prescriptionsWithDoctors = await Promise.all(
-            prescriptions.map(async (prescription) => {
-                const [doctor] = await sql`
-                    SELECT d.did, d.specialization, d.qualification, d.years_of_experience, d.bio, u.name, u.profile_image_url
-                    FROM doctors d
-                    JOIN users u ON d.uid = u.uid
-                    WHERE d.did = ${prescription.did}
-                `;
+        const prescriptionsWithDoctors = prescriptions.map((row: any) => {
+            const {
+                doc_did, doc_specialization, doc_qualification,
+                doc_years_of_experience, doc_bio, doc_name, doc_profile_image_url,
+                ...prescription
+            } = row;
 
-                // Handle medicines and symptoms being strings in the database
-                const medicines = typeof prescription.medicines === 'string' 
-                    ? JSON.parse(prescription.medicines) 
-                    : prescription.medicines;
-                const symptoms = typeof prescription.symptoms === 'string'
-                    ? JSON.parse(prescription.symptoms)
-                    : prescription.symptoms;
+            const medicines = typeof prescription.medicines === 'string'
+                ? JSON.parse(prescription.medicines)
+                : prescription.medicines;
+            const symptoms = typeof prescription.symptoms === 'string'
+                ? JSON.parse(prescription.symptoms)
+                : prescription.symptoms;
 
-                const doctorObj = doctor ? { 
-                    did: doctor.did, 
-                    id: doctor.did,
-                    name: doctor.name,
-                    specialization: doctor.specialization,
-                    qualification: doctor.qualification,
-                    yearsOfExperience: doctor.years_of_experience,
-                    years_of_experience: doctor.years_of_experience,
-                    bio: doctor.bio,
-                    about: doctor.bio,
-                    profileImageUrl: doctor.profile_image_url,
-                    profile_image_url: doctor.profile_image_url,
-                    users: { 
-                        name: doctor.name, 
-                        profile_image_url: doctor.profile_image_url,
-                        profileImageUrl: doctor.profile_image_url
-                    },
-                    user: {
-                        name: doctor.name, 
-                        profile_image_url: doctor.profile_image_url,
-                        profileImageUrl: doctor.profile_image_url
-                    }
-                } : null;
+            const doctorObj = doc_did ? {
+                did: doc_did,
+                id: doc_did,
+                name: doc_name,
+                specialization: doc_specialization,
+                qualification: doc_qualification,
+                yearsOfExperience: doc_years_of_experience,
+                years_of_experience: doc_years_of_experience,
+                bio: doc_bio,
+                about: doc_bio,
+                profileImageUrl: doc_profile_image_url,
+                profile_image_url: doc_profile_image_url,
+                users: {
+                    name: doc_name,
+                    profile_image_url: doc_profile_image_url,
+                    profileImageUrl: doc_profile_image_url,
+                },
+                user: {
+                    name: doc_name,
+                    profile_image_url: doc_profile_image_url,
+                    profileImageUrl: doc_profile_image_url,
+                },
+            } : null;
 
-                return {
-                    ...prescription,
-                    medicines: medicines || [],
-                    symptoms: symptoms || [],
-                    doctors: doctorObj,
-                    doctor: doctorObj
-                };
-            })
-        );
+            return {
+                ...prescription,
+                medicines: medicines || [],
+                symptoms: symptoms || [],
+                doctors: doctorObj,
+                doctor: doctorObj,
+            };
+        });
 
         // Since the SQL query already filters `sent_to_patient = true`, all are sent.
         const sent = prescriptionsWithDoctors;

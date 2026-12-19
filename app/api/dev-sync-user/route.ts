@@ -6,29 +6,14 @@ export const dynamic = 'force-dynamic';
 
 export async function POST(req: NextRequest) {
   try {
-    const authHeader = req.headers.get('authorization');
-    console.log('[dev-sync-user] Incoming request authHeader:', authHeader ? `${authHeader.slice(0, 20)}... (length: ${authHeader.length})` : 'NONE');
     const clerkUser = await verifyClerkUser();
-    console.log('[dev-sync-user] verifyClerkUser result:', clerkUser?.id ? `id=${clerkUser.id}` : 'null');
 
-    let authId = clerkUser?.id;
+    const authId = clerkUser?.id;
     let email = clerkUser?.email || '';
     let fullName = `${clerkUser?.given_name || ''} ${clerkUser?.family_name || ''}`.trim();
 
-    if (!authId && authHeader?.startsWith('Bearer ')) {
-      const token = authHeader.slice(7).trim();
-      const part = token.split('.')[1];
-      if (part) {
-        try {
-          const claims = JSON.parse(Buffer.from(part.replace(/-/g, '+').replace(/_/g, '/'), 'base64').toString('utf8'));
-          if (claims.sub) {
-            authId = claims.sub;
-            console.log('[dev-sync-user] Recovered authId from Bearer token claims:', authId);
-          }
-        } catch (e) {
-          console.warn('[dev-sync-user] Failed to decode Bearer claims:', e);
-        }
-      }
+    if (!authId) {
+      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
     // Always fetch email and name from Clerk API if missing
@@ -43,10 +28,6 @@ export async function POST(req: NextRequest) {
       } catch (err: any) {
         console.warn('[dev-sync-user] Could not fetch user from Clerk API:', err?.message || err);
       }
-    }
-
-    if (!authId) {
-      return NextResponse.json({ error: 'Not authenticated' }, { status: 401 });
     }
 
     if (!fullName) fullName = 'Patient';

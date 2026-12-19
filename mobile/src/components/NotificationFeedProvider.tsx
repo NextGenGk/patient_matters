@@ -7,6 +7,7 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 import { API_BASE_URL, fetchWithAuth } from '../lib/fetchWithAuth';
 import { useAuthToken } from '../hooks/stubs';
 
@@ -125,9 +126,10 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
   useEffect(() => {
     let cancelled = false;
     let controller: AbortController | null = null;
+    let isActive = AppState.currentState === 'active';
 
     const openStream = async () => {
-      while (!cancelled) {
+      while (!cancelled && isActive) {
         try {
           const token = await getToken();
           if (!token) {
@@ -157,7 +159,7 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
           const decoder = new TextDecoder();
           let buffer = '';
 
-          while (!cancelled) {
+          while (!cancelled && isActive) {
             const { done, value } = await reader.read();
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
@@ -188,7 +190,7 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
             }
           }
         } catch (error) {
-          if (!cancelled) {
+          if (!cancelled && isActive) {
             console.warn('[notifications] stream disconnected', error);
           }
         } finally {
@@ -196,14 +198,30 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
           controller = null;
         }
 
-        if (!cancelled) await sleep(STREAM_RECONNECT_MS);
+        if (!cancelled && isActive) await sleep(STREAM_RECONNECT_MS);
       }
     };
 
-    void openStream();
+    if (isActive) {
+      void openStream();
+    }
+
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      const nextActive = nextState === 'active';
+      if (nextActive && !isActive) {
+        isActive = true;
+        void openStream();
+      } else if (!nextActive && isActive) {
+        isActive = false;
+        controller?.abort();
+        controller = null;
+      }
+    });
 
     return () => {
       cancelled = true;
+      isActive = false;
+      subscription.remove();
       controller?.abort();
     };
   }, [addNotification, getToken]);

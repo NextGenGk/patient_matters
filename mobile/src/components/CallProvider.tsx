@@ -124,8 +124,10 @@ export function CallProvider({ children }: { children: ReactNode }) {
   const isSignedInRef = useRef(isSignedIn);
   const failureCountRef = useRef(0);
   const nextAttemptRef = useRef(0);
-  getTokenRef.current = getToken;
-  isSignedInRef.current = isSignedIn;
+  useEffect(() => {
+    getTokenRef.current = getToken;
+    isSignedInRef.current = isSignedIn;
+  }, [getToken, isSignedIn]);
 
   const onCallPage = Boolean(pathname?.includes('/video-call'));
   const displaySession = isSignedIn ? session : null;
@@ -226,7 +228,6 @@ export function CallProvider({ children }: { children: ReactNode }) {
       return;
     }
     const initialTimer = setTimeout(() => { void refresh(); }, 0);
-    const interval = setInterval(() => { void refresh(); }, 2000);
     const subscription = AppState.addEventListener('change', (state) => {
       if (state === 'active') {
         failureCountRef.current = 0;
@@ -236,21 +237,23 @@ export function CallProvider({ children }: { children: ReactNode }) {
     });
     return () => {
       clearTimeout(initialTimer);
-      clearInterval(interval);
       subscription.remove();
     };
   }, [isSignedIn, refresh]);
 
+  const isRinging = displaySession?.status === 'ringing';
   useEffect(() => {
+    if (!isRinging) return;
+    queueMicrotask(() => setNow(Date.now()));
     const interval = setInterval(() => setNow(Date.now()), 500);
     return () => clearInterval(interval);
-  }, []);
+  }, [isRinging]);
 
   const countdown = displaySession?.ringExpiresAt && displaySession.status === 'ringing'
     ? Math.max(0, Math.ceil((new Date(displaySession.ringExpiresAt).getTime() - (now + serverOffset)) / 1000))
     : 60;
 
-  const pulseAnim = useRef(new Animated.Value(1)).current;
+  const [pulseAnim] = useState(() => new Animated.Value(1));
 
   useEffect(() => {
     if (displaySession?.status === 'ringing') {

@@ -9,7 +9,9 @@ try {
   }
 }
 
-const allowCleartext = process.env.AURASUTRA_ALLOW_CLEARTEXT !== 'false';
+const allowCleartext =
+  process.env.AURASUTRA_ALLOW_CLEARTEXT === 'true' ||
+  process.env.EAS_BUILD_PROFILE === 'development';
 
 module.exports = function withCleartextTraffic(config) {
   if (!allowCleartext || !withAndroidManifest) return config;

@@ -83,6 +83,7 @@ export default function AppointmentChatScreen() {
   const insets = useSafeAreaInsets();
   const { aid } = useLocalSearchParams();
   const router = useRouter();
+  const optimisticSeqRef = useRef(0);
   const token = useAuthToken();
   const { data: identity } = usePatientIdentity(token);
   const { session, startCall } = useCall();
@@ -168,7 +169,7 @@ export default function AppointmentChatScreen() {
   }, []);
 
   const flatListRef = useRef<FlatList>(null);
-  const pollTimerRef = useRef<NodeJS.Timeout | null>(null);
+  const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
   const fetchMessages = useCallback(async (isInitial = false) => {
     if (!aid || !token) return;
@@ -223,13 +224,9 @@ export default function AppointmentChatScreen() {
     }
   }, [aid, token]);
 
-  // Initial fetch and real-time polling (simulating WebSocket fallback across devices)
+  // Initial fetch; refresh on focus (no constant polling).
   useEffect(() => {
     void fetchMessages(true);
-    pollTimerRef.current = setInterval(() => {
-      void fetchMessages(false);
-    }, 2500);
-
     return () => {
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     };
@@ -243,7 +240,7 @@ export default function AppointmentChatScreen() {
     setInputContent('');
 
     // Instant optimistic message - displayed IMMEDIATELY without delay
-    const tempId = `temp_${Date.now()}`;
+    const tempId = `temp_${(optimisticSeqRef.current += 1)}`;
     const optimisticMessage: ChatMessage = {
       message_id: tempId,
       aid: String(aid),
@@ -479,7 +476,7 @@ export default function AppointmentChatScreen() {
             <Phone size={16} color="#FFFFFF" />
           )}
           <Text style={styles.callActionText}>
-            {session?.aid === aid && session.status === 'active' ? 'Rejoin' : 'Call'}
+            {Boolean(aid && session?.aid === aid && session?.status === 'active') ? 'Rejoin' : 'Call'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -713,7 +710,7 @@ export default function AppointmentChatScreen() {
                       </View>
                       <View style={{ flex: 1 }}>
                         <Text style={styles.rapidoOptionTitle}>
-                          {session?.aid === aid && session.status === 'active'
+                          {Boolean(aid && session?.aid === aid && session?.status === 'active')
                             ? 'Rejoin Video Call'
                             : 'Call Doctor'}
                         </Text>

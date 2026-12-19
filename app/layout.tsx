@@ -125,7 +125,6 @@ export default function RootLayout({
           href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&display=swap"
           rel="stylesheet"
         />
-        <script src="https://checkout.razorpay.com/v1/checkout.js" async />
         <link rel="manifest" href="/manifest.json" />
         <meta name="theme-color" content="#166534" />
         <link rel="apple-touch-icon" href="/icons/icon-192x192.png" />

@@ -22,6 +22,7 @@ import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotification } from '../lib/NotificationContext';
 import { AuthBadge } from '../components/AuthBadge';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { TermsAgreementCheckbox } from '../components/TermsAgreementCheckbox';
 import { OtpInput } from '../components/OtpInput';
 
 type SignInResource = NonNullable<ReturnType<typeof useClerk>['client']['signIn']>;
@@ -42,6 +43,7 @@ export default function SignInScreen() {
   const [emailAddress, setEmailAddress] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [loading, setLoading] = useState(false);
   const [errorMessage, setErrorMessage] = useState('');
@@ -121,6 +123,10 @@ export default function SignInScreen() {
     }
     if (!password) {
       setErrorMessage('Please enter your password.');
+      return;
+    }
+    if (!acceptedTerms) {
+      setErrorMessage('Please agree to the Terms & Conditions and Privacy Policy to continue.');
       return;
     }
 
@@ -304,6 +310,15 @@ export default function SignInScreen() {
                   <Text style={styles.forgotText}>Forgot password?</Text>
                 </TouchableOpacity>
 
+                <TermsAgreementCheckbox
+                  checked={acceptedTerms}
+                  onToggle={() => {
+                    setAcceptedTerms((value) => !value);
+                    setErrorMessage('');
+                  }}
+                  error={!!errorMessage && errorMessage.toLowerCase().includes('terms')}
+                />
+
                 {/* Sign In CTA Button */}
                 <TouchableOpacity
                   style={[
@@ -334,6 +349,7 @@ export default function SignInScreen() {
                 <GoogleSignInButton
                   label="Continue with Google"
                   scheme="aurasutrapatient"
+                  disabled={!acceptedTerms}
                   onSuccess={handleGoogleSuccess}
                   onError={(err) => {
                     const msg = err?.errors?.[0]?.message || 'Google sign in was cancelled or failed';
@@ -348,7 +364,7 @@ export default function SignInScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.bottomLinkText}>
-                    Don't have an account?{' '}
+                    Don&apos;t have an account?{' '}
                     <Text style={styles.bottomLinkHighlight}>Sign up</Text>
                   </Text>
                 </TouchableOpacity>

@@ -11,6 +11,9 @@ import { useVoiceSearchStore } from '@/store/voiceSearchStore';
 import { useAppointmentStore } from '@/store/appointmentStore';
 import { getOrFetchCached } from '@/lib/apiCache';
 
+const UNREAD_CHECK_TTL_MS = 30_000;
+let lastUnreadFetchAt = 0;
+
 export default function BottomNav() {
   const router = useRouter();
   const pathname = usePathname();
@@ -26,7 +29,9 @@ export default function BottomNav() {
     let isMounted = true;
     const checkUnread = async () => {
       if (!token || isCheckingRef.current || pathname === '/appointments') return;
+      if (Date.now() - lastUnreadFetchAt < UNREAD_CHECK_TTL_MS) return;
       isCheckingRef.current = true;
+      lastUnreadFetchAt = Date.now();
       try {
         const resolvedToken = typeof token === 'function' ? await token() : token;
         if (!resolvedToken || !isMounted) return;
@@ -54,11 +59,9 @@ export default function BottomNav() {
     };
 
     const initialTimer = setTimeout(checkUnread, 1500);
-    const interval = setInterval(checkUnread, 30000);
     return () => {
       isMounted = false;
       clearTimeout(initialTimer);
-      clearInterval(interval);
     };
   }, [token, pathname]);
 

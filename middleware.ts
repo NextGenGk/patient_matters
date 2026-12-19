@@ -19,6 +19,15 @@ export default clerkMiddleware(async (auth, req) => {
 
   } catch (error) {
     console.error('Clerk middleware error:', error);
+    if (isAdminRoute(req)) {
+      if (req.nextUrl.pathname.startsWith('/api/')) {
+        return NextResponse.json(
+          { success: false, error: 'AUTH_ERROR', message: 'Authentication verification failed.' },
+          { status: 401 },
+        );
+      }
+      return NextResponse.redirect(new URL('/unauthorized', req.url));
+    }
     return NextResponse.next();
   }
 });

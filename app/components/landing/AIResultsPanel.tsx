@@ -2,7 +2,6 @@
 
 import React, { useRef, useEffect, useState } from "react";
 import { Award, MapPin, Star, X, User } from "lucide-react";
-import { SignInButton } from "@clerk/nextjs";
 import { TranslatedText } from "@/app/components/TranslatedText";
 import { ActionButton } from "@/components/ui/action-button";
 
@@ -274,17 +273,9 @@ export default function AIResultsPanel({
                     </div>
 
                     <div onClick={(e) => e.stopPropagation()}>
-                      {isAuthenticated ? (
-                        <ActionButton href="/dashboard" size="sm">
-                          <TranslatedText>Book Consultation</TranslatedText>
-                        </ActionButton>
-                      ) : (
-                        <SignInButton mode="redirect">
-                          <ActionButton size="sm">
-                            <TranslatedText>Book Consultation</TranslatedText>
-                          </ActionButton>
-                        </SignInButton>
-                      )}
+                      <ActionButton href="#download-app" size="sm">
+                        <TranslatedText>Book on App</TranslatedText>
+                      </ActionButton>
                     </div>
                   </div>
                 </div>
@@ -404,17 +395,13 @@ export default function AIResultsPanel({
                     </div>
                   </div>
 
-                  {isAuthenticated ? (
-                    <ActionButton href="/dashboard" size="sm">
-                      <TranslatedText>Book Consultation</TranslatedText>
-                    </ActionButton>
-                  ) : (
-                    <SignInButton mode="redirect">
-                      <ActionButton size="sm">
-                        <TranslatedText>Book Consultation</TranslatedText>
-                      </ActionButton>
-                    </SignInButton>
-                  )}
+                  <ActionButton
+                    href="#download-app"
+                    size="sm"
+                    onClick={() => setReviewDoctor(null)}
+                  >
+                    <TranslatedText>Book on App</TranslatedText>
+                  </ActionButton>
                 </div>
               </div>
 

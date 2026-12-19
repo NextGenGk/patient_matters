@@ -18,7 +18,7 @@ const COLORS = {
   text: '#030315',
   background: '#F2F1F0',
   white: '#FFFFFF',
-  gray: '#9CA3AF',
+  gray: '#4B5563',
   lightGray: '#E5E7EB',
   danger: '#EF4444',
   dangerLight: '#FEE2E2',
@@ -252,13 +252,10 @@ export default function AppointmentsPage() {
     }
   }, [showAlert, token, uid]);
 
-  // Poll for appointment updates and unread chat messages.
+  // Refresh on mount/uid change only (no polling; avoids DB/egress pressure).
   useEffect(() => {
     if (!uid) return;
-    const pollInterval = setInterval(() => {
-      void fetchAppointments(true);
-    }, 15000);
-    return () => clearInterval(pollInterval);
+    queueMicrotask(() => { void fetchAppointments(true); });
   }, [fetchAppointments, uid]);
 
   useFocusEffect(

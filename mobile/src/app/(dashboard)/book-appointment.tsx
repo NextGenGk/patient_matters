@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, Platform, StatusBar, Image } from 'react-native';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, Platform, StatusBar } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
 import { ArrowLeft, Calendar, Star, Plus, Video, MapPin, CreditCard, CheckCircle2, Clock, AlertCircle, Banknote } from 'lucide-react-native';
@@ -18,7 +18,7 @@ const COLORS = {
   text: '#030315',        // Dark Navy/Black
   background: '#F2F1F0',  // Light Gray/Off-white
   white: '#FFFFFF',
-  gray: '#9CA3AF',
+  gray: '#4B5563',
   lightGray: '#E5E7EB',
 };
 
@@ -38,6 +38,7 @@ const PAYMENT_ICONS = {
 
 export default function BookAppointmentPage() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { did } = useLocalSearchParams();
   const token = useAuthToken();
   const { data: identity } = usePatientIdentity(token);
@@ -84,14 +85,19 @@ export default function BookAppointmentPage() {
 if (did) {
       const fetchDoctor = async () => {
         try {
-          const res = await fetchWithAuth('/api/doctors/find-all', token);
-          const data = await res.json();
-          let list: any[] = [];
-          if (Array.isArray(data)) list = data;
-          else if (data.doctors && Array.isArray(data.doctors)) list = data.doctors;
-          else if (data.data && Array.isArray(data.data)) list = data.data;
+          const directRes = await fetchWithAuth(`/api/doctors/${encodeURIComponent(String(did))}`, token);
+          const directData = directRes.ok ? await directRes.json().catch(() => null) : null;
+          let found = directData?.doctor || null;
 
-          const found = cleanDoctorList(list).find((d: any) => d.did === did || d.id === did);
+          if (!found) {
+            const res = await fetchWithAuth('/api/doctors/find-all', token);
+            const data = await res.json();
+            let list: any[] = [];
+            if (Array.isArray(data)) list = data;
+            else if (data.doctors && Array.isArray(data.doctors)) list = data.doctors;
+            else if (data.data && Array.isArray(data.data)) list = data.data;
+            found = cleanDoctorList(list).find((d: any) => d.did === did || d.id === did) || null;
+          }
           // AURASUTRA-REVIEWS:real_rating_book_appointment
           // `rating` used to be `found?.avg_rating || '5.0'`, so an unrated doctor
           // displayed a perfect 5.0 on the booking screen. Keep the aggregate null
@@ -142,7 +148,7 @@ if (did) {
       fetchDoctor();
       fetchPlatformFee();
     } else {
-      setLoadingDoctor(false);
+      queueMicrotask(() => setLoadingDoctor(false));
     }
   }, [did, token]);
 
@@ -248,12 +254,8 @@ if (did) {
         console.warn('Failed to record transaction after appointment creation:', txnErr);
       }
 
-      showAlert(
-        'Booking Confirmed!',
-        'Your appointment has been successfully scheduled.',
-        [{ text: 'View Appointments', onPress: () => router.replace('/appointments') }],
-        'success'
-      );
+      showToast('Booking confirmed! Your appointment has been scheduled.', 'success');
+      router.replace('/appointments');
     } catch (e: any) {
       console.error('Finalize booking exception:', e);
       showAlert('Booking Error', e?.message || 'An error occurred while finalizing your appointment booking.');
@@ -393,7 +395,7 @@ if (did) {
             <MapPin size={20} color={mode === 'clinic' ? COLORS.text : COLORS.gray} style={styles.modeIcon} />
             <View>
               <Text style={[styles.modeTitle, mode === 'clinic' && styles.modeTitleSelected]}>In-Clinic</Text>
-              <Text style={styles.modeSubtitle}>Visit doctor's clinic</Text>
+              <Text style={styles.modeSubtitle}>Visit doctor&apos;s clinic</Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -642,8 +644,19 @@ if (did) {
       </View>
 
       {/* Razorpay web checkout */}
-      <Modal visible={showPaymentModal} animationType="slide" onRequestClose={() => setShowPaymentModal(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.white }} edges={['top', 'bottom']}>
+      <Modal
+        visible={showPaymentModal}
+        animationType="slide"
+        statusBarTranslucent={false}
+        onRequestClose={() => setShowPaymentModal(false)}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.white }} edges={['bottom', 'left', 'right']}>
+          {Platform.OS === 'android' && (
+            <StatusBar barStyle="light-content" />
+          )}
+          {insets.top > 0 && (
+            <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />
+          )}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
             <Text style={{ fontSize: 16, fontFamily: FONTS.bold, color: COLORS.text }}>Complete Payment</Text>
             <TouchableOpacity onPress={() => { setShowPaymentModal(false); setPendingOrder(null); }}>

@@ -124,39 +124,28 @@ export function useVoiceSearch(options: UseVoiceSearchOptions = {}) {
       const uri = recorderRef.current.uri;
 
       if (uri) {
-        // Upload the audio file to ElevenLabs REST API
-        const apiKey = process.env.EXPO_PUBLIC_ELEVENLABS_API_KEY;
-        if (!apiKey) {
-          throw new Error('Missing EXPO_PUBLIC_ELEVENLABS_API_KEY');
-        }
-
-        // Convert the local file URI to a Blob for modern React Native FormData
+        const apiBase = (process.env.EXPO_PUBLIC_API_URL || 'https://aurasutra.org').replace(/\/+$/, '');
+        const formData = new FormData();
         const fileResponse = await fetch(uri);
         const blob = await fileResponse.blob();
+        formData.append('audio', blob, 'recording.m4a');
 
-        const formData = new FormData();
-        formData.append('model_id', 'scribe_v2');
-        formData.append('file', blob, 'recording.m4a');
-
-        const response = await fetch('https://api.elevenlabs.io/v1/speech-to-text', {
+        const response = await fetch(`${apiBase}/api/speech-to-text`, {
           method: 'POST',
-          headers: {
-            'xi-api-key': apiKey,
-          },
           body: formData,
         });
 
         const data = await response.json();
 
         if (!response.ok) {
-          console.error('ElevenLabs Error:', data);
-          report(`ElevenLabs Error: ${data.detail?.message || data.error || 'Failed to transcribe'}`);
+          console.error('Speech-to-text Error:', data);
+          report(`Transcription Error: ${data.detail?.message || data.error || 'Failed to transcribe'}`);
           setInterimTranscript('');
           return;
         }
 
-        if (data.text) {
-          finalCallbackRef.current?.(data.text);
+        if (data.transcript) {
+          finalCallbackRef.current?.(data.transcript);
         }
       }
     } catch (err) {

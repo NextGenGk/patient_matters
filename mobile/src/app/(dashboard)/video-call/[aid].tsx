@@ -7,6 +7,7 @@ import { useAuthToken, usePatientIdentity } from '../../../hooks/stubs';
 import { fetchWithAuth } from '../../../lib/fetchWithAuth';
 import { callSoundService } from '../../../lib/callSoundService';
 import { callTerminalMessage, useCall } from '../../../components/CallProvider';
+import { resolveLiveKitServerUrl } from '../../../lib/livekitConfig';
 
 const COLORS = {
   primary: '#048256',
@@ -27,8 +28,7 @@ const FONTS = {
   bold: 'DMSans_700Bold',
 };
 
-const serverUrl =
-  process.env.EXPO_PUBLIC_LIVEKIT_URL || 'wss://dev-42vzlprn.livekit.cloud';
+const serverUrl = resolveLiveKitServerUrl(process.env.EXPO_PUBLIC_LIVEKIT_URL);
 
 function formatDuration(totalSeconds: number) {
   const minutes = Math.floor(totalSeconds / 60).toString().padStart(2, '0');
@@ -73,9 +73,9 @@ export default function VideoCallPage() {
   }, [aid]);
 
   useEffect(() => {
-    if (waiting && !joined && !fatalError) {
+    if (waiting && !joined && !fatalError && serverUrl) {
       void callSoundService.startWaitingRing();
-    } else if (!waiting || joined) {
+    } else if (!waiting || joined || !serverUrl) {
       void callSoundService.stopWaitingRing();
     }
   }, [fatalError, joined, waiting]);
@@ -95,7 +95,7 @@ export default function VideoCallPage() {
 
   useEffect(() => {
     async function fetchToken() {
-      if (!activeSession || !stableUserID || !roomID || tokenFetched.current) return;
+      if (!activeSession || !stableUserID || !roomID || !serverUrl || tokenFetched.current) return;
       tokenFetched.current = true;
       try {
         const response = await fetchWithAuth('/api/calls/livekit-token', token, {
@@ -271,6 +271,16 @@ export default function VideoCallPage() {
             and install it on the device (this will not work in Expo Go).
           </Text>
         </View>
+      ) : !serverUrl ? (
+        <View style={styles.errorContainer}>
+          <Text style={styles.errorTitle}>Video service not configured</Text>
+          <Text style={styles.errorText}>
+            EXPO_PUBLIC_LIVEKIT_URL is missing or invalid in this build. A valid wss:// LiveKit host is required.
+          </Text>
+          <TouchableOpacity onPress={() => { void handleLeave(); }} style={styles.primaryButton}>
+            <Text style={styles.primaryButtonText}>Leave call</Text>
+          </TouchableOpacity>
+        </View>
       ) : fatalError ? (
         <View style={styles.errorContainer}>
           <Text style={styles.errorTitle}>Could not join the call</Text>
@@ -284,14 +294,9 @@ export default function VideoCallPage() {
           <ActivityIndicator size="large" color={COLORS.primary} />
           <View style={styles.waitingBadge}>
             <Volume2 size={16} color={COLORS.primary} />
-            <Text style={styles.waitingBadgeText}>Ringing doctor's phone...</Text>
+            <Text style={styles.waitingBadgeText}>Ringing doctor&apos;s phone...</Text>
           </View>
           <Text style={styles.loadingText}>Waiting for the doctor to answer...</Text>
-        </View>
-      ) : !serverUrl ? (
-        <View style={styles.errorContainer}>
-          <Text style={styles.errorTitle}>Call is not configured</Text>
-          <Text style={styles.errorText}>Missing EXPO_PUBLIC_LIVEKIT_URL in this build.</Text>
         </View>
       ) : !liveToken ? (
         <View style={styles.loadingContainer}>

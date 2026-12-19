@@ -22,6 +22,7 @@ import { fetchWithAuth } from '../lib/fetchWithAuth';
 import { useNotification } from '../lib/NotificationContext';
 import { AuthBadge } from '../components/AuthBadge';
 import { GoogleSignInButton } from '../components/GoogleSignInButton';
+import { TermsAgreementCheckbox } from '../components/TermsAgreementCheckbox';
 import { OtpInput } from '../components/OtpInput';
 
 export default function SignUpScreen() {
@@ -37,6 +38,7 @@ export default function SignUpScreen() {
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
 
   const [code, setCode] = useState('');
   const [isVerifying, setIsVerifying] = useState(false);
@@ -61,6 +63,10 @@ export default function SignUpScreen() {
     }
     if (password.length < 8) {
       setError('Password must be at least 8 characters long.');
+      return;
+    }
+    if (!acceptedTerms) {
+      setError('Please agree to the Terms & Conditions and Privacy Policy to continue.');
       return;
     }
 
@@ -251,6 +257,15 @@ export default function SignUpScreen() {
                   </TouchableOpacity>
                 </View>
 
+                <TermsAgreementCheckbox
+                  checked={acceptedTerms}
+                  onToggle={() => {
+                    setAcceptedTerms((value) => !value);
+                    setError('');
+                  }}
+                  error={!!error && error.toLowerCase().includes('terms')}
+                />
+
                 {/* Primary CTA Button */}
                 <TouchableOpacity
                   style={[styles.primaryButton, loading && { opacity: 0.7 }]}
@@ -276,6 +291,7 @@ export default function SignUpScreen() {
                 <GoogleSignInButton
                   label="Continue with Google"
                   scheme="aurasutrapatient"
+                  disabled={!acceptedTerms}
                   onSuccess={handleGoogleSuccess}
                   onError={(err) => {
                     const msg = err?.errors?.[0]?.message || 'Google sign up was cancelled or failed';
@@ -338,7 +354,7 @@ export default function SignUpScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.resendText}>
-                    Didn't receive any code?{' '}
+                    Didn&apos;t receive any code?{' '}
                     <Text style={styles.resendHighlight}>
                       {resending ? 'Sending...' : 'Resend Code'}
                     </Text>

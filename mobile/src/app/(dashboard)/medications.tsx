@@ -17,7 +17,7 @@ const COLORS = {
   text: '#030315',
   background: '#F2F1F0',
   white: '#FFFFFF',
-  gray: '#9CA3AF',
+  gray: '#4B5563',
   lightGray: '#E5E7EB',
   danger: '#EF4444',
   dangerLight: '#FEE2E2',
@@ -88,10 +88,10 @@ export default function MedicationsPage() {
   useEffect(() => {
     if (isIdentityLoading) return;
     if (!pid) {
-      setLoading(false);
+      queueMicrotask(() => setLoading(false));
       return;
     }
-    fetchData();
+    queueMicrotask(() => { void fetchData(); });
   }, [pid, isIdentityLoading, fetchData]);
 
   const handleUpdateStatus = async (adherenceId: string, status: 'taken' | 'skipped') => {
@@ -173,7 +173,8 @@ export default function MedicationsPage() {
   const handleSnooze = async (adherenceId: string) => {
     // 1. Optimistic update: move to snoozed
     const snoozeDurationMs = 15 * 60 * 1000;
-    const snoozedUntilDate = new Date(Date.now() + snoozeDurationMs);
+    const nowMs = new Date().getTime();
+    const snoozedUntilDate = new Date(nowMs + snoozeDurationMs);
     const snoozeTimeStr = `${snoozedUntilDate.getHours().toString().padStart(2, '0')}:${snoozedUntilDate.getMinutes().toString().padStart(2, '0')}`;
     const existingItem =
       [...(adherence?.overdue || []), ...(adherence?.pending || []), ...(adherence?.dueNow || []), ...(adherence?.all || [])]
@@ -222,7 +223,7 @@ export default function MedicationsPage() {
         const recordForNotif = existingItem || data.adherence;
         const parsedServerDate = data.snoozed_until ? new Date(data.snoozed_until) : null;
         const targetSnoozeDate =
-          parsedServerDate && !Number.isNaN(parsedServerDate.getTime()) && parsedServerDate.getTime() > Date.now()
+          parsedServerDate && !Number.isNaN(parsedServerDate.getTime()) && parsedServerDate.getTime() > new Date().getTime()
             ? parsedServerDate
             : snoozedUntilDate;
         if (recordForNotif) {
@@ -379,7 +380,7 @@ export default function MedicationsPage() {
         {stats && (
           <LinearGradient colors={[COLORS.white, COLORS.primaryLight]} style={styles.statsCard}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12 }}>
-              <Text style={[styles.statsTitle, { marginBottom: 0 }]}>Today's Schedule</Text>
+              <Text style={[styles.statsTitle, { marginBottom: 0 }]}>Today&apos;s Schedule</Text>
               <TouchableOpacity
                 onPress={async () => {
                   try {

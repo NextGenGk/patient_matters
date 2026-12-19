@@ -53,11 +53,13 @@ export function DoctorProfileModal({ visible, doctor, onClose, onBook }: DoctorP
   useEffect(() => {
     if (!visible || !did) return;
     let cancelled = false;
-    setSummary(null);
-    setReviews([]);
-    setShowAllReviews(false);
-    setReviewsLoading(true);
     (async () => {
+      await Promise.resolve();
+      if (cancelled) return;
+      setSummary(null);
+      setReviews([]);
+      setShowAllReviews(false);
+      setReviewsLoading(true);
       try {
         const resolvedToken = typeof token === 'function' ? await token() : token;
         const [sumRes, listRes] = await Promise.all([

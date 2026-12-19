@@ -13,6 +13,11 @@
     "updates": {
       "url": "https://u.expo.dev/61634f7e-2d40-4ace-99b4-2c38d635c45b"
     },
+    "androidStatusBar": {
+      "barStyle": "light-content",
+      "backgroundColor": "#048256",
+      "translucent": false
+    },
     "ios": {
       "icon": "./assets/images/app-icon.png",
       "infoPlist": {

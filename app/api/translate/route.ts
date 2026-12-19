@@ -32,7 +32,7 @@ export async function POST(request: NextRequest) {
     const { LingoDotDevEngine } = await import('lingo.dev/sdk');
     
     const lingoDotDev = new LingoDotDevEngine({
-      apiKey: process.env.LINGODOTDEV_API_KEY || process.env.NEXT_PUBLIC_LINGODOTDEV_API_KEY || '',
+      apiKey: process.env.LINGODOTDEV_API_KEY || '',
       batchSize: 100,
       idealBatchItemSize: 1000,
     });

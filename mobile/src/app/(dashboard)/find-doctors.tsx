@@ -44,7 +44,7 @@ function getFee(doctor: any): number {
 export default function FindDoctorsPage() {
   const router = useRouter();
   const navigation = useNavigation();
-  const scrollViewRef = useRef<ScrollView>(null);
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const insets = useSafeAreaInsets();
   const token = useAuthToken();
   const openVoiceSearch = useVoiceSearchStore((state) => state.open);

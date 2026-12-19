@@ -251,7 +251,7 @@ export default function ForgotPasswordScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.resendText}>
-                    Didn't receive any code?{' '}
+                    Didn&apos;t receive any code?{' '}
                     <Text style={styles.resendHighlight}>
                       {resending ? 'Sending...' : 'Resend Code'}
                     </Text>

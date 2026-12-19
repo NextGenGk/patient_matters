@@ -2,25 +2,26 @@
 
 import React from 'react';
 import Link from 'next/link';
-import { Stethoscope, User } from 'lucide-react';
-import { SignInButton, useUser, useAuth } from '@clerk/nextjs';
+import Image from 'next/image';
+import { Smartphone, Stethoscope } from 'lucide-react';
 import { LanguageSwitcher } from '@/app/components/LanguageSwitcher';
 import { TranslatedText } from '@/app/components/TranslatedText';
 import { Link000 } from '@/components/ui/skiper-ui/skiper40';
 import { ActionButton } from '@/components/ui/action-button';
 
 export default function LandingNavbar() {
-  const { isSignedIn: isAuthenticated } = useAuth();
-  const { user } = useUser();
 
   return (
     <header className="sticky top-0 z-50 w-full bg-white/90 backdrop-blur-md border-b border-sage-100/80">
-      <nav className="max-w-[1360px] mx-auto px-3 sm:px-6 md:px-12 py-2.5 sm:py-3.5 flex items-center justify-between gap-2 md:gap-4">
-        <Link href="/" className="flex items-center shrink-0 min-w-0">
-          <img
+      <nav className="max-w-[1360px] mx-auto px-6 md:px-12 py-3.5 flex items-center justify-between gap-4">
+        <Link href="/" className="flex items-center shrink-0">
+          <Image
             src="/AuraSutra-Full_BlackText-Transparent.png"
             alt="AuraSutra Logo"
-            className="h-8 sm:h-11 md:h-14 w-auto object-contain"
+            width={200}
+            height={56}
+            priority
+            className="h-12 md:h-14 w-auto object-contain"
           />
         </Link>
 
@@ -48,29 +49,10 @@ export default function LandingNavbar() {
         <div className="hidden md:flex items-center gap-3 shrink-0 whitespace-nowrap">
           <LanguageSwitcher />
 
-          {isAuthenticated ? (
-            <Link
-              href="/dashboard"
-              className="flex items-center gap-2 px-4 py-2 rounded-full border border-sage-200 bg-sage-50/70 text-forest-700 font-semibold hover:bg-sage-100 transition-colors text-[15px]"
-            >
-              {user?.imageUrl ? (
-                <img
-                  src={user.imageUrl}
-                  alt={user.firstName || 'Profile'}
-                  className="w-5 h-5 rounded-full object-cover shrink-0"
-                />
-              ) : (
-                <User className="w-4 h-4 shrink-0" />
-              )}
-              <TranslatedText>Dashboard</TranslatedText>
-            </Link>
-          ) : (
-            <SignInButton mode="redirect">
-              <ActionButton size="sm">
-                <TranslatedText>Book Appointment</TranslatedText>
-              </ActionButton>
-            </SignInButton>
-          )}
+          <ActionButton href="#download-app" size="sm">
+            <Smartphone className="w-4 h-4 shrink-0 mr-1.5" />
+            <TranslatedText>Get App</TranslatedText>
+          </ActionButton>
         </div>
 
         <div className="flex md:hidden items-center gap-1.5 sm:gap-2.5 shrink-0 whitespace-nowrap">
@@ -85,32 +67,13 @@ export default function LandingNavbar() {
           </a>
           <LanguageSwitcher />
 
-          {isAuthenticated ? (
-            <Link
-              href="/dashboard"
-              className="w-8 h-8 sm:w-9 sm:h-9 rounded-full border border-sage-200 bg-sage-50/70 flex items-center justify-center text-forest-700 hover:bg-sage-100 transition-colors shadow-sm overflow-hidden shrink-0"
-              title="Dashboard"
-            >
-              {user?.imageUrl ? (
-                <img
-                  src={user.imageUrl}
-                  alt={user.firstName || 'Profile'}
-                  className="w-full h-full object-cover"
-                />
-              ) : (
-                <User className="w-4 h-4 text-forest-600" />
-              )}
-            </Link>
-          ) : (
-            <SignInButton mode="redirect">
-              <button
-                className="inline-flex items-center justify-center rounded-full bg-forest-500 hover:bg-forest-800 text-white px-3 py-1.5 sm:px-4 sm:py-2 text-[12.5px] sm:text-[15px] font-semibold shadow-sm transition-colors"
-                title="Book Appointment"
-              >
-                <TranslatedText>Book Appointment</TranslatedText>
-              </button>
-            </SignInButton>
-          )}
+          <a
+            href="#download-app"
+            className="inline-flex items-center justify-center rounded-full bg-forest-500 hover:bg-forest-800 text-white px-4 py-2 text-[15px] font-semibold shadow-sm transition-colors"
+            title="Get App"
+          >
+            <TranslatedText>Get App</TranslatedText>
+          </a>
         </div>
       </nav>
     </header>

@@ -1,8 +1,8 @@
 import { Stack, useRouter } from 'expo-router';
-import { TouchableOpacity } from 'react-native';
+import { Text, TouchableOpacity, View, StatusBar, Platform } from 'react-native';
 import { ChevronLeft, Search, Filter } from 'lucide-react-native';
-import { View } from 'react-native';
 import { useEffect } from 'react';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import BottomNav from '@/components/BottomNav';
 import { useAuthToken } from '@/hooks/stubs';
 import { syncDoseNotifications, type DoseRecord } from '@/lib/doseNotifications';
@@ -10,7 +10,6 @@ import { fetchWithAuth } from '@/lib/fetchWithAuth';
 import { NotificationFeedProvider } from '@/components/NotificationFeedProvider';
 
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
-import { StatusBar, Platform } from 'react-native';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 export { ErrorBoundary };
@@ -19,6 +18,7 @@ import { useAuth } from '@clerk/expo';
 
 export default function DashboardLayout() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const token = useAuthToken();
   const { isLoaded, isSignedIn } = useAuth();
 
@@ -56,45 +56,81 @@ export default function DashboardLayout() {
       <>
       <ExpoStatusBar style="light" />
       {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" backgroundColor="#048256" translucent={false} />
+        <StatusBar barStyle="light-content" />
       )}
       <Stack
-        initialRouteName="index"
         screenOptions={{
         statusBarStyle: 'light',
         statusBarBackgroundColor: '#048256',
         statusBarTranslucent: false,
         headerShadowVisible: false,
-        headerTitleAlign: 'center',
-        headerTitleStyle: {
-          fontSize: 20,
-          fontFamily: 'DMSans_700Bold',
-          color: '#ffffff',
-        },
-        headerStyle: {
-          backgroundColor: '#048256',
-        },
-        headerTintColor: '#ffffff',
-        headerLeft: (props) => (
-          props.canGoBack ? (
-            <TouchableOpacity
-              onPress={() => router.back()}
+        header: ({ options, navigation }) => {
+          const canGoBack = navigation.canGoBack();
+          const title = typeof options.title === 'string' ? options.title : '';
+          return (
+            <View
               style={{
-                width: 36,
-                height: 36,
-                borderRadius: 18,
-                borderWidth: 1,
-                borderColor: 'rgba(255,255,255,0.35)',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginLeft: 4,
-                backgroundColor: 'rgba(255,255,255,0.15)',
+                backgroundColor: '#048256',
+                paddingTop: insets.top + 6,
+                paddingBottom: 12,
+                paddingHorizontal: 16,
               }}
             >
-              <ChevronLeft size={20} color="#ffffff" />
-            </TouchableOpacity>
-          ) : null
-        ),
+              <View
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  minHeight: 38,
+                }}
+              >
+                <View style={{ width: 80, flexDirection: 'row', alignItems: 'center' }}>
+                  {canGoBack ? (
+                    <TouchableOpacity
+                      onPress={() => navigation.goBack()}
+                      style={{
+                        width: 36,
+                        height: 36,
+                        borderRadius: 18,
+                        borderWidth: 1,
+                        borderColor: 'rgba(255,255,255,0.35)',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                        backgroundColor: 'rgba(255,255,255,0.15)',
+                      }}
+                    >
+                      <ChevronLeft size={20} color="#ffffff" />
+                    </TouchableOpacity>
+                  ) : null}
+                </View>
+                <Text
+                  numberOfLines={1}
+                  style={{
+                    flex: 1,
+                    textAlign: 'center',
+                    fontSize: 20,
+                    fontFamily: 'DMSans_700Bold',
+                    color: '#ffffff',
+                  }}
+                >
+                  {title}
+                </Text>
+                <View
+                  style={{
+                    width: 80,
+                    flexDirection: 'row',
+                    alignItems: 'center',
+                    justifyContent: 'flex-end',
+                  }}
+                >
+                  {options.headerRight
+                    ? options.headerRight({ tintColor: '#ffffff', canGoBack })
+                    : null}
+                </View>
+              </View>
+            </View>
+          );
+        },
       }}
       >
         <Stack.Screen

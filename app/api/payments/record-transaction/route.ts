@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
+import crypto from 'crypto';
 import { verifyClerkUser } from '@/lib/clerk-verify';
 import sql from '@/lib/db';
 import { computePaymentSplit } from '@/lib/paymentPolicy';
@@ -52,9 +53,41 @@ export async function POST(request: NextRequest) {
 
     const pid = patientData.pid;
 
+    const [ownedAppointment] = await sql`
+      SELECT aid FROM appointments WHERE aid = ${aid} AND pid = ${pid} LIMIT 1
+    `;
+    if (!ownedAppointment) {
+      return NextResponse.json({ error: 'Appointment not found for this patient' }, { status: 403 });
+    }
+
+    const isMockOrder = String(razorpay_order_id).startsWith('order_mock_');
+    if (isMockOrder && process.env.NODE_ENV === 'production') {
+      return NextResponse.json({ error: 'Mock payment orders are disabled in production' }, { status: 400 });
+    }
+
+    const effectiveStatus = status === 'failed' ? 'failed' : status === 'pending' ? 'pending' : 'paid';
+    if (effectiveStatus === 'paid' && !isMockOrder) {
+      const cleanSecret = (process.env.RAZORPAY_KEY_SECRET || '').split(' ')[0].trim();
+      if (!cleanSecret) {
+        return NextResponse.json({ error: 'Payment gateway secret not configured' }, { status: 500 });
+      }
+      if (!razorpay_signature) {
+        return NextResponse.json({ error: 'Missing payment signature' }, { status: 400 });
+      }
+      const expected = crypto
+        .createHmac('sha256', cleanSecret)
+        .update(`${razorpay_order_id}|${razorpay_payment_id}`)
+        .digest('hex');
+      const sigBuf = Buffer.from(String(razorpay_signature), 'utf8');
+      const expBuf = Buffer.from(expected, 'utf8');
+      if (sigBuf.length !== expBuf.length || !crypto.timingSafeEqual(sigBuf, expBuf)) {
+        return NextResponse.json({ error: 'Invalid payment signature' }, { status: 400 });
+      }
+    }
+
     // Idempotency guard for duplicate callbacks/retries.
     const [existing] = await sql`
-      SELECT *
+      SELECT transaction_id, aid, pid, did, amount, status, common_payment_id, razorpay_order_id, razorpay_payment_id, created_at
       FROM finance_transactions
       WHERE razorpay_payment_id = ${razorpay_payment_id}
       LIMIT 1
@@ -62,7 +95,7 @@ export async function POST(request: NextRequest) {
 
     if (existing) {
       const linkedRows = await sql`
-        SELECT *
+        SELECT transaction_id, aid, pid, did, amount, status, common_payment_id, razorpay_order_id, razorpay_payment_id, created_at
         FROM finance_transactions
         WHERE common_payment_id = ${existing.common_payment_id || razorpay_order_id}
         ORDER BY created_at ASC
@@ -120,10 +153,10 @@ export async function POST(request: NextRequest) {
           WHERE UPPER(code) = ${promoCodeInput}
         `;
 
-        if (coupon && coupon.isActive) {
+        if (coupon && coupon.is_active) {
           couponDetails = {
-            discountType: coupon.discountType as 'percentage' | 'fixed',
-            discountValue: Number(coupon.discountValue),
+            discountType: coupon.discount_type as 'percentage' | 'fixed',
+            discountValue: Number(coupon.discount_value),
             couponSystemActive: true,
           };
         }

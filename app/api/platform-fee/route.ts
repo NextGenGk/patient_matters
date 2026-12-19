@@ -3,32 +3,22 @@ import sql from '@/lib/db';
 import { cacheGetOrSet } from '@/lib/cache';
 import { PatientCacheKeys } from '@/lib/cache/keys';
 
-export const dynamic = 'force-dynamic';
+export const revalidate = 300;
 
 export async function GET() {
   try {
-    const platformFee = await cacheGetOrSet(
-      PatientCacheKeys.platformFee(),
-      300,
-      async () => {
-        const [feeSetting] = await sql`
-          SELECT value FROM global_settings WHERE key = 'platform_fee'
-        `;
-        return feeSetting ? Number(feeSetting.value) : 0;
-      },
-    );
+    const [feeSetting] = await sql`
+      SELECT value FROM global_settings WHERE key = 'platform_fee' LIMIT 1
+    `;
+
+    const platformFee = feeSetting ? Number(feeSetting.value) : 0;
 
     return NextResponse.json(
       { success: true, platformFee },
-      {
-        headers: {
-          'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300',
-        },
-      },
+      { headers: { 'Cache-Control': 'public, s-maxage=300, stale-while-revalidate=900' } },
     );
   } catch (error: any) {
     console.error('Error fetching platform fee:', error);
-    // Fall back gracefully to the default platform fee of 0
-    return NextResponse.json({ success: true, platformFee: 0, error: error.message });
+    return NextResponse.json({ success: true, platformFee: 0 });
   }
 }

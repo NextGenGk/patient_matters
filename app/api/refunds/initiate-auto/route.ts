@@ -5,12 +5,14 @@ import { generateRefundRequestForAdminEmail } from '@/lib/shared/notifications/t
 import sql from '@/lib/db';
 import { notifyOnce, NOTIFICATION_URLS } from '@/lib/shared/notifications/inApp';
 
-const ADMIN_NOTIFICATION_EMAILS = [
-  'abrkapoor@gmail.com',
-  'abrmkprm@gmail.com',
-  'gauravkumar4841@gmail.com',
-  'atkola12345@gmail.com',
-];
+const ADMIN_NOTIFICATION_EMAILS = (
+  process.env.ADMIN_ALERT_EMAILS ||
+  process.env.ADMIN_EMAILS ||
+  ''
+)
+  .split(',')
+  .map((e) => e.trim())
+  .filter(Boolean);
 
 export async function POST(request: NextRequest) {
   try {

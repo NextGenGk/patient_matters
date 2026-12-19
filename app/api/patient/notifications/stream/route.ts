@@ -9,9 +9,9 @@ import {
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const POLL_INTERVAL_MS = 2000;
-const HEARTBEAT_INTERVAL_MS = 15000;
-const SYNC_INTERVAL_MS = 15000;
+const POLL_INTERVAL_MS = 4000;
+const HEARTBEAT_INTERVAL_MS = 20000;
+const SYNC_INTERVAL_MS = 20000;
 const MAX_STREAM_MS = 60000;
 
 function sleep(ms: number): Promise<void> {
@@ -70,7 +70,7 @@ export async function GET(request: NextRequest) {
 
                     const rows = await sql<any[]>`
                         SELECT
-                            n.*,
+                            n.notification_id, n.uid, n.title, n.body, n.type, n.is_read, n.created_at, n.metadata,
                             COALESCE(
                                 n.metadata->>'image_url',
                                 n.metadata->>'avatar_url'
