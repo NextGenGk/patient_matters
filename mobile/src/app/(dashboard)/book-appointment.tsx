@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, Platform, StatusBar } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Calendar, Star, Plus, Video, MapPin, CreditCard, CheckCircle2, Clock, AlertCircle } from 'lucide-react-native';
+import { ArrowLeft, Calendar, Star, Plus, Video, MapPin, CreditCard, CheckCircle2, Clock, AlertCircle, Banknote } from 'lucide-react-native';
 import { AppDatePickerModal } from '../../components/AppDatePickerModal';
 import { AppTimePickerModal } from '../../components/AppTimePickerModal';
 import { useAuthToken, usePatientIdentity } from '../../hooks/stubs';
@@ -29,6 +29,13 @@ const FONTS = {
   bold: 'DMSans_700Bold',
 };
 
+const PAYMENT_ICONS = {
+  razorpay: require('../../../assets/images/payments/razorpay.png'),
+  phonepe: require('../../../assets/images/payments/phonepe.png'),
+  paytm: require('../../../assets/images/payments/paytm.png'),
+  bhim: require('../../../assets/images/payments/bhim.png'),
+};
+
 export default function BookAppointmentPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
@@ -43,6 +50,7 @@ export default function BookAppointmentPage() {
   const [symptomsText, setSymptomsText] = useState('');
   
   const [mode, setMode] = useState<'online' | 'clinic'>('online');
+  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash'>('online');
   const [complaint, setComplaint] = useState('');
   const [promoCode, setPromoCode] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -285,6 +293,35 @@ if (did) {
     setLoading(true);
 
     try {
+      // Pay at Clinic (offline-only): skip Razorpay and create the offline appointment directly
+      if (mode === 'clinic' && paymentMethod === 'cash') {
+        const scheduledDateStr = formatLocalDate(date);
+        const doctorDid = doctor?.did || did;
+        const apptRes = await fetchWithAuth('/api/appointments/create', token, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            did: doctorDid,
+            scheduled_date: scheduledDateStr,
+            scheduled_time: selectedTime,
+            mode: 'offline',
+            chief_complaint: complaint.trim() || 'General consultation',
+            symptoms: symptomsText.split(',').map(s => s.trim()).filter(Boolean),
+            payment_method: 'cash',
+            payment_status: 'pay_at_clinic',
+            status: 'scheduled',
+          }),
+        });
+        const apptData = await apptRes.json().catch(() => ({}));
+        if (!apptRes.ok || !apptData.appointment) {
+          showAlert('Booking Error', apptData.error || 'Failed to request offline appointment.');
+          return;
+        }
+        showToast('Appointment requested! Your OPD token will be issued when the doctor accepts.', 'success');
+        router.replace('/appointments');
+        return;
+      }
+
       // 1. Create Order
       const orderPayload = {
         did: doctor?.did || did,
@@ -342,7 +379,10 @@ if (did) {
         <View style={styles.modeContainer}>
           <TouchableOpacity 
             style={[styles.modeBox, mode === 'online' && styles.modeBoxSelected]} 
-            onPress={() => setMode('online')}>
+            onPress={() => {
+              setMode('online');
+              setPaymentMethod('online');
+            }}>
             <Video size={20} color={mode === 'online' ? COLORS.text : COLORS.gray} style={styles.modeIcon} />
             <View>
               <Text style={[styles.modeTitle, mode === 'online' && styles.modeTitleSelected]}>Online</Text>
@@ -450,37 +490,99 @@ if (did) {
           })}
         </View>
 
+        {/* Payment Option (Offline only) */}
+        {mode === 'clinic' && (
+          <>
+            <Text style={styles.sectionTitle}>Payment Option</Text>
+            <View style={[styles.modeContainer, { marginBottom: 12 }]}>
+              <TouchableOpacity
+                style={[styles.modeBox, styles.paymentOptionBox, paymentMethod === 'cash' && styles.modeBoxSelected]}
+                onPress={() => setPaymentMethod('cash')}
+              >
+                <View style={styles.paymentOptionTop}>
+                  <Banknote size={20} color={paymentMethod === 'cash' ? COLORS.primary : COLORS.gray} style={{ marginRight: 8 }} />
+                  <Text style={[styles.modeTitle, paymentMethod === 'cash' && styles.modeTitleSelected]}>Pay at Clinic</Text>
+                </View>
+                <Text style={styles.modeSubtitle}>Cash / UPI at desk</Text>
+                <View style={styles.upiStrip}>
+                  <Image source={PAYMENT_ICONS.phonepe} style={styles.upiLogo} resizeMode="contain" />
+                  <Image source={PAYMENT_ICONS.paytm} style={styles.upiLogo} resizeMode="contain" />
+                  <Image source={PAYMENT_ICONS.bhim} style={styles.upiLogo} resizeMode="contain" />
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modeBox, styles.paymentOptionBox, paymentMethod === 'online' && styles.modeBoxSelected]}
+                onPress={() => setPaymentMethod('online')}
+              >
+                <View style={styles.paymentOptionTop}>
+                  <CreditCard size={20} color={paymentMethod === 'online' ? COLORS.primary : COLORS.gray} style={{ marginRight: 8 }} />
+                  <Text style={[styles.modeTitle, paymentMethod === 'online' && styles.modeTitleSelected]}>Pay Online</Text>
+                </View>
+                <Text style={styles.modeSubtitle}>UPI, Cards &amp; more</Text>
+                <View style={styles.upiStrip}>
+                  <Image source={PAYMENT_ICONS.phonepe} style={styles.upiLogo} resizeMode="contain" />
+                  <Image source={PAYMENT_ICONS.paytm} style={styles.upiLogo} resizeMode="contain" />
+                  <Image source={PAYMENT_ICONS.bhim} style={styles.upiLogo} resizeMode="contain" />
+                </View>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+
         {/* Payment Summary */}
         <View style={styles.paymentSummary}>
-          <View style={styles.paymentHeader}>
-            <CreditCard size={20} color={COLORS.text} style={{ marginRight: 8 }} />
-            <Text style={styles.paymentTitle}>Payment Summary</Text>
+          <View style={[styles.paymentHeader, { justifyContent: 'space-between' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {mode === 'clinic' && paymentMethod === 'cash' ? (
+                <Banknote size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
+              ) : (
+                <CreditCard size={20} color={COLORS.text} style={{ marginRight: 8 }} />
+              )}
+              <Text style={styles.paymentTitle}>Payment Summary</Text>
+            </View>
+            {!(mode === 'clinic' && paymentMethod === 'cash') && (
+              <Image source={PAYMENT_ICONS.razorpay} style={styles.rzpSummaryLogo} resizeMode="contain" />
+            )}
           </View>
           
-          <Text style={styles.promoLabel}>PROMO CODE</Text>
-          <TextInput
-            style={styles.promoInput}
-            placeholder="ENTER PROMO CODE"
-            placeholderTextColor={COLORS.gray}
-            value={promoCode}
-            onChangeText={setPromoCode}
-          />
+          {!(mode === 'clinic' && paymentMethod === 'cash') && (
+            <>
+              <Text style={styles.promoLabel}>PROMO CODE</Text>
+              <TextInput
+                style={styles.promoInput}
+                placeholder="ENTER PROMO CODE"
+                placeholderTextColor={COLORS.gray}
+                value={promoCode}
+                onChangeText={setPromoCode}
+              />
+            </>
+          )}
           
           <View style={styles.paymentRow}>
             <Text style={styles.paymentRowLabel}>Consultation Fee</Text>
             <Text style={styles.paymentRowValue}>{'\u20B9'}{doctor?.fee || '0.00'}</Text>
           </View>
 
-          <View style={[styles.paymentRow, { marginTop: 12 }]}>
-            <Text style={styles.paymentRowLabel}>Platform Fee</Text>
-            <Text style={styles.paymentRowValue}>{'\u20B9'}{platformFee.toFixed(2)}</Text>
-          </View>
+          {!(mode === 'clinic' && paymentMethod === 'cash') && (
+            <View style={[styles.paymentRow, { marginTop: 12 }]}>
+              <Text style={styles.paymentRowLabel}>Platform Fee</Text>
+              <Text style={styles.paymentRowValue}>{'\u20B9'}{platformFee.toFixed(2)}</Text>
+            </View>
+          )}
           
           <View style={styles.divider} />
           
           <View style={styles.paymentRow}>
-            <Text style={styles.paymentTotalLabel}>Total Amount</Text>
-            <Text style={styles.paymentTotalValue}>{'\u20B9'}{((parseFloat(doctor?.fee || '0')) + platformFee).toFixed(2)}</Text>
+            <Text style={styles.paymentTotalLabel}>
+              {mode === 'clinic' && paymentMethod === 'cash' ? 'Pay at Clinic' : 'Total Amount'}
+            </Text>
+            <Text style={styles.paymentTotalValue}>
+              {'\u20B9'}{(
+                parseFloat(doctor?.fee || '0') +
+                (mode === 'clinic' && paymentMethod === 'cash' ? 0 : platformFee)
+              ).toFixed(2)}
+            </Text>
           </View>
         </View>
 
@@ -530,7 +632,11 @@ if (did) {
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <>
-              <Text style={styles.bookButtonText}>Confirm Booking & Pay</Text>
+              <Text style={styles.bookButtonText}>
+                {mode === 'clinic' && paymentMethod === 'cash'
+                  ? 'Request Token (Pay at Clinic)'
+                  : 'Confirm Booking & Pay'}
+              </Text>
               <CheckCircle2 size={20} color="#FFFFFF" style={{ marginLeft: 8 }} />
             </>
           )}
@@ -627,6 +733,12 @@ const styles = StyleSheet.create({
   modeTitle: { fontSize: 14, fontFamily: FONTS.semiBold, color: COLORS.gray, marginBottom: 2 },
   modeTitleSelected: { color: COLORS.text },
   modeSubtitle: { fontSize: 11, fontFamily: FONTS.regular, color: COLORS.gray },
+  paymentOptionBox: { flexDirection: 'column', alignItems: 'flex-start', paddingVertical: 14, paddingHorizontal: 14 },
+  paymentOptionTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 4, minHeight: 22 },
+  rzpLogo: { width: 78, height: 16 },
+  rzpSummaryLogo: { width: 78, height: 16 },
+  upiStrip: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  upiLogo: { width: 38, height: 16 },
   
   paymentSummary: { backgroundColor: COLORS.background, borderRadius: 12, padding: 20, marginTop: 16, marginBottom: 24 },
   paymentHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },

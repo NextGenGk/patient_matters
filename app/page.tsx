@@ -16,6 +16,7 @@ import { useNameTransliteration } from '@/app/hooks/useNameTransliteration';
 // Custom Landing components
 import LandingNavbar from '@/app/components/landing/LandingNavbar';
 import HeroSection from '@/app/components/landing/HeroSection';
+import EndorsementSection from '@/app/components/landing/EndorsementSection';
 import AIResultsPanel from '@/app/components/landing/AIResultsPanel';
 import FeaturesGrid from '@/app/components/landing/FeaturesGrid';
 import SyncedCareSection from '@/app/components/landing/SyncedCareSection';
@@ -59,7 +60,7 @@ function LandingOrchestrator() {
   // ?search=1 bypass param
   const forceSearch = searchParams?.get('search') === '1';
 
-  const { isRecording, transcript, isSupported, startRecording, stopRecording, resetTranscript } = useVoiceToText();
+  const { isRecording, isTranscribing, transcript, isSupported, startRecording, stopRecording, resetTranscript } = useVoiceToText();
 
   useEffect(() => {
     if (transcript) setSymptoms(transcript);
@@ -75,13 +76,13 @@ function LandingOrchestrator() {
     }
   };
 
-  // Auto-trigger search when voice recording completes with actual input
+  // Auto-trigger search when voice recording + /api/speech-to-text completes
   useEffect(() => {
     if (!isRecording && transcript.trim().length > 0) {
       handleAISearch(transcript);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isRecording]);
+  }, [isRecording, transcript]);
 
   const handleAISearch = async (query = symptoms, loc = location) => {
     const searchQuery = query.trim();
@@ -130,7 +131,7 @@ function LandingOrchestrator() {
   // Render landing immediately without waiting for Clerk client hydration (FCP/LCP optimization).
 
   return (
-    <div className="min-h-screen custom-cursor-active bg-surface landing-page-wrapper">
+    <div className="min-h-screen overflow-x-clip custom-cursor-active bg-surface landing-page-wrapper">
       <CustomCursor />
       
       {/* 1. Navbar */}
@@ -142,7 +143,7 @@ function LandingOrchestrator() {
         setSymptoms={setSymptoms}
         location={location}
         setLocation={setLocation}
-        isSearching={isSearching}
+        isSearching={isSearching || isTranscribing}
         isRecording={isRecording}
         isSupported={isSupported}
         handleVoiceToggle={handleVoiceToggle}
@@ -156,6 +157,9 @@ function LandingOrchestrator() {
         onClear={() => { setDoctors([]); setSymptoms(''); resetTranscript(); }}
         isAuthenticated={false}
       />
+
+      {/* 5. University Endorsements */}
+      <EndorsementSection />
 
       {/* 9. Core Tech Capabilities Comparison Grid */}
       <FeaturesGrid />

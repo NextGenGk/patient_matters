@@ -38,7 +38,7 @@ export default function Navbar() {
             </Link000>
           ))}
           <a
-            href="https://doctor.aurasutra.org"
+            href="https://aurasutra.org"
             target="_blank"
             rel="noopener noreferrer"
             className="inline-flex items-center gap-1.5 rounded-full border border-forest-500/25 bg-sage-100/90 px-3.5 py-1.5 text-[14px] font-semibold tracking-tight text-forest-800 hover:bg-forest-500 hover:text-white hover:border-forest-500 transition-all shadow-xs"
@@ -59,7 +59,7 @@ export default function Navbar() {
 
         <div className="flex md:hidden items-center gap-2.5 shrink-0 whitespace-nowrap">
           <a
-            href="https://doctor.aurasutra.org"
+            href="https://aurasutra.org"
             target="_blank"
             rel="noopener noreferrer"
             className="w-9 h-9 rounded-full flex items-center justify-center text-forest-600 hover:bg-sage-50 transition-colors shrink-0"

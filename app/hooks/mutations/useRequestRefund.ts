@@ -17,7 +17,7 @@ export function useRequestRefund() {
       return response.json();
     },
     onSuccess: (_, { uid }) => {
-      queryClient.invalidateQueries({ queryKey: ['appointments', uid] });
+      queryClient.invalidateQueries({ queryKey: ['patient', 'appointments', uid] });
     },
   });
 }

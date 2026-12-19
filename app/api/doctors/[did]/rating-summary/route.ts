@@ -1,6 +1,8 @@
 // AURASUTRA-REVIEWS:public_rating_summary
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
+import { cacheGetOrSet } from '@/lib/cache';
+import { PatientCacheKeys } from '@/lib/cache/keys';
 
 export const revalidate = 60;
 

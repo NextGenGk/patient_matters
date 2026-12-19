@@ -2,7 +2,7 @@ import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../lib/cryptoPolyfill';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
-import { ClerkProvider, ClerkLoaded, useAuth } from '@clerk/expo';
+import { ClerkProvider, useAuth } from '@clerk/expo';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
@@ -105,6 +105,25 @@ function RootLayoutNav() {
     });
   }, [isLoaded, router]);
 
+  // OTA: pick up published JS/asset updates on launch (no-op in dev / missing native module).
+  useEffect(() => {
+    if (__DEV__) return;
+    const applyOtaUpdate = async () => {
+      try {
+        const Updates = require('expo-updates') as typeof import('expo-updates');
+        if (!Updates.isEnabled) return;
+        const update = await Updates.checkForUpdateAsync();
+        if (update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();
+        }
+      } catch (e) {
+        console.log('[OTA] update check failed', e);
+      }
+    };
+    void applyOtaUpdate();
+  }, []);
+
 
   if (!isLoaded) {
     return (
@@ -163,6 +182,7 @@ export default function RootLayout() {
     } catch {
       // Ignore splash option errors on unsupported runtime/build combinations.
     }
+    SplashScreen.hideAsync().catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -222,16 +242,14 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ErrorBoundary>
           <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-            <ClerkLoaded>
-              <LanguageProvider>
-                <NotificationProvider>
-                  <CallProvider>
-                    <RootLayoutNav />
-                    {VoiceSearchDialog ? <VoiceSearchDialog /> : null}
-                  </CallProvider>
-                </NotificationProvider>
-              </LanguageProvider>
-            </ClerkLoaded>
+            <LanguageProvider>
+              <NotificationProvider>
+                <CallProvider>
+                  <RootLayoutNav />
+                  {VoiceSearchDialog ? <VoiceSearchDialog /> : null}
+                </CallProvider>
+              </NotificationProvider>
+            </LanguageProvider>
           </ClerkProvider>
         </ErrorBoundary>
         <GlobalStatusBar />

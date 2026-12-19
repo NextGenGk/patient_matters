@@ -8,9 +8,107 @@ import { ReactQueryProvider } from '@/app/components/ReactQueryProvider';
 import CookieConsentBanner from '@/app/components/CookieConsentBanner';
 
 export const metadata: Metadata = {
-  title: 'aurasutra',
-  description: "India's trusted practitioner directory — discover and book verified doctors, therapists, and wellness experts",
-  keywords: ['directory', 'practitioners', 'wellness', 'book consultation', 'doctor'],
+  metadataBase: new URL('https://aurasutra.org'),
+  title: {
+    default: 'AuraSutra — Find & Book Verified Doctors in Bhilai & Durg, Chhattisgarh',
+    template: '%s | AuraSutra',
+  },
+  description:
+    'Discover and book verified doctors, specialists, and clinics in Bhilai and Durg, Chhattisgarh. Instant video consultations, clinic appointments, AI symptom-to-doctor search, and digital prescriptions on AuraSutra.',
+  keywords: [
+    'doctors in Bhilai',
+    'doctors in Durg',
+    'best doctor in Bhilai',
+    'best doctor in Durg',
+    'Bhilai Durg doctor appointment',
+    'clinics in Bhilai Durg',
+    'healthcare Bhilai Durg Chhattisgarh',
+    'online doctor consultation Bhilai',
+    'online doctor consultation Durg',
+    'general physician Durg Bhilai',
+    'cardiologist Bhilai Durg',
+    'dermatologist Durg Bhilai',
+    'ophthalmologist Durg',
+    'ENT specialist Bhilai Durg',
+    'AuraSutra',
+  ],
+  alternates: {
+    canonical: '/',
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+      'max-video-preview': -1,
+    },
+  },
+  openGraph: {
+    type: 'website',
+    locale: 'en_IN',
+    url: 'https://aurasutra.org',
+    siteName: 'AuraSutra',
+    title: 'AuraSutra — Verified Doctors & Clinics in Bhilai & Durg, Chhattisgarh',
+    description:
+      'Find and book verified doctors in Bhilai, Durg, and across Chhattisgarh. AI symptom matching, video & clinic appointments, and digital prescriptions.',
+    images: [
+      {
+        url: '/icons/icon-512x512.png',
+        width: 512,
+        height: 512,
+        alt: 'AuraSutra — Healthcare & Doctor Directory for Bhilai & Durg',
+      },
+    ],
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'AuraSutra — Find & Book Verified Doctors in Bhilai & Durg',
+    description:
+      'Book verified doctors and specialists in Bhilai and Durg, Chhattisgarh with AI symptom search and instant appointments.',
+    images: ['/icons/icon-512x512.png'],
+  },
+};
+
+const SEO_JSON_LD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'MedicalOrganization',
+      '@id': 'https://aurasutra.org/#organization',
+      name: 'AuraSutra',
+      url: 'https://aurasutra.org',
+      logo: 'https://aurasutra.org/icons/icon-512x512.png',
+      description:
+        'Healthcare platform and verified doctor directory serving Bhilai, Durg, and Chhattisgarh with online video consultations, clinic bookings, and AI symptom matching.',
+      address: {
+        '@type': 'PostalAddress',
+        addressLocality: 'Durg - Bhilai',
+        addressRegion: 'Chhattisgarh',
+        addressCountry: 'IN',
+      },
+      areaServed: [
+        { '@type': 'City', name: 'Bhilai' },
+        { '@type': 'City', name: 'Durg' },
+        { '@type': 'State', name: 'Chhattisgarh' },
+        { '@type': 'Country', name: 'India' },
+      ],
+    },
+    {
+      '@type': 'WebSite',
+      '@id': 'https://aurasutra.org/#website',
+      url: 'https://aurasutra.org',
+      name: 'AuraSutra',
+      publisher: { '@id': 'https://aurasutra.org/#organization' },
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: 'https://aurasutra.org/dashboard/find-doctors?q={search_term_string}',
+        'query-input': 'required name=search_term_string',
+      },
+    },
+  ],
 };
 
 export default function RootLayout({
@@ -34,6 +132,10 @@ export default function RootLayout({
         <meta name="apple-mobile-web-app-status-bar-style" content="default" />
         <meta name="apple-mobile-web-app-title" content="aurasutra" />
         <meta name="mobile-web-app-capable" content="yes" />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(SEO_JSON_LD) }}
+        />
       </head>
       <body style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
         <ClerkProvider appearance={{

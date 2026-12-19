@@ -53,6 +53,8 @@ export function useProfileStore() {
 
 import { Alert } from 'react-native';
 import { fetchWithAuth } from '../lib/fetchWithAuth';
+import { clearAllApiCaches, getOrFetchCached } from '../lib/apiCache';
+import { useAppointmentStore } from '../store/appointmentStore';
 
 const IDENTITY_CACHE_TTL_MS = 120_000;
 let cachedIdentity: { clerkId: string; data: any; expiresAt: number } | null = null;

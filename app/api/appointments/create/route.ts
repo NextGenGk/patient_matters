@@ -95,56 +95,13 @@ export async function POST(request: NextRequest) {
             ? 'pay_at_clinic'
             : (payment_status || (effectivePaymentId ? 'paid' : 'pending'));
 
-        // Create appointment atomically; issue sequential token + live ETA for offline visits
+        // Create appointment atomically; offline tokens are assigned when the doctor accepts
         const appointment = await sql.begin(async (tx: any) => {
-            let tokenNumber: number | null = null;
-            let queuePosition: number | null = null;
-            let estimatedWaitMinutes: number | null = null;
-            let estimatedStartAt: string | null = null;
-            const queueStatus = normalizedMode === 'offline' ? 'waiting' : null;
-
-            if (normalizedMode === 'offline') {
-                const [existingMax] = await tx`
-                    SELECT COALESCE(MAX(token_number), 0)::int AS max_token
-                    FROM appointments
-                    WHERE did = ${did} AND scheduled_date = ${scheduled_date}::date
-                `;
-                const seedToken = Number(existingMax?.max_token || 0) + 1;
-
-                const [qState] = await tx`
-                    INSERT INTO doctor_queue_state (did, queue_date, last_issued_token)
-                    VALUES (${did}, ${scheduled_date}::date, ${seedToken})
-                    ON CONFLICT (did, queue_date)
-                    DO UPDATE SET
-                        last_issued_token = GREATEST(doctor_queue_state.last_issued_token + 1, ${seedToken}),
-                        updated_at = NOW()
-                    RETURNING last_issued_token, avg_consult_minutes
-                `;
-
-                tokenNumber = Number(qState.last_issued_token);
-                const avgMins = Math.max(5, Number(qState.avg_consult_minutes || 15));
-
-                const [aheadRow] = await tx`
-                    SELECT COUNT(*)::int AS ahead
-                    FROM appointments
-                    WHERE did = ${did}
-                      AND scheduled_date = ${scheduled_date}::date
-                      AND mode = 'offline'
-                      AND status NOT IN ('completed', 'cancelled')
-                      AND COALESCE(queue_status, 'waiting') IN ('waiting', 'called')
-                      AND token_number IS NOT NULL
-                      AND token_number < ${tokenNumber}
-                `;
-
-                const aheadCount = Number(aheadRow?.ahead || 0);
-                queuePosition = aheadCount + 1;
-                estimatedWaitMinutes = aheadCount * avgMins;
-
-                const slotIso = `${String(scheduled_date).slice(0, 10)}T${normalizedTime}+05:30`;
-                const slotMs = new Date(slotIso).getTime();
-                const baseMs = Number.isFinite(slotMs) ? Math.max(Date.now(), slotMs) : Date.now();
-                estimatedStartAt = new Date(baseMs + estimatedWaitMinutes * 60_000).toISOString();
-            }
+            const tokenNumber: number | null = null;
+            const queuePosition: number | null = null;
+            const estimatedWaitMinutes: number | null = null;
+            const estimatedStartAt: string | null = null;
+            const queueStatus = normalizedMode === 'offline' ? 'pending_acceptance' : null;
 
             const [created] = await tx`
                 INSERT INTO appointments (

@@ -8,6 +8,8 @@ import { ElevenLabsVoiceOrb } from '@/components/ElevenLabsVoiceOrb';
 import { useAuthToken } from '@/hooks/stubs';
 import { fetchWithAuth } from '@/lib/fetchWithAuth';
 import { useVoiceSearchStore } from '@/store/voiceSearchStore';
+import { useAppointmentStore } from '@/store/appointmentStore';
+import { getOrFetchCached } from '@/lib/apiCache';
 
 const UNREAD_CHECK_TTL_MS = 30_000;
 let lastUnreadFetchAt = 0;
@@ -33,9 +35,17 @@ export default function BottomNav() {
       try {
         const resolvedToken = typeof token === 'function' ? await token() : token;
         if (!resolvedToken || !isMounted) return;
-        const res = await fetchWithAuth('/api/patient/appointments', resolvedToken);
-        const data = await res.json();
+        const data = await getOrFetchCached(
+          'patient:appointments:nav',
+          20_000,
+          async () => {
+            const res = await fetchWithAuth('/api/patient/appointments', resolvedToken);
+            return res.json();
+          },
+          (d) => Boolean(d?.success),
+        );
         if (data?.success && Array.isArray(data.appointments) && isMounted) {
+          useAppointmentStore.getState().setAppointments(data.appointments);
           const totalUnread = data.appointments.reduce((sum: number, apt: any) => {
             return sum + Number(apt.unread_messages_count || apt.unreadMessagesCount || 0);
           }, 0);

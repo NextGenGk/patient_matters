@@ -56,6 +56,7 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
   const [notifications, setNotifications] = useState<FeedNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const lastEventAtRef = useRef<string | null>(null);
+  const lastFetchedAtRef = useRef<number>(0);
   const seenRef = useRef<Set<string>>(new Set());
 
   const unreadCount = notifications.filter((item) => !item.is_read).length;
@@ -71,11 +72,15 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
     setNotifications((previous) => [notification, ...previous].slice(0, 100));
   }, []);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (force = false) => {
+    if (!force && Date.now() - lastFetchedAtRef.current < 30_000) {
+      return;
+    }
     try {
       const response = await fetchWithAuth('/api/patient/notifications', getToken);
       const data = await response.json();
       if (data?.success) {
+        lastFetchedAtRef.current = Date.now();
         const list: FeedNotification[] = Array.isArray(data.notifications)
           ? data.notifications
           : [];
@@ -107,7 +112,7 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
         });
       } catch (error) {
         console.warn('[notifications] mark read failed', error);
-        void refresh();
+        void refresh(true);
       }
     },
     [getToken, refresh],

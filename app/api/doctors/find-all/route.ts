@@ -63,6 +63,7 @@ export async function GET(request: NextRequest) {
                 distanceKm = Math.round(haversineKm(userLat, userLng, clinicLocation.latitude, clinicLocation.longitude) * 10) / 10;
             }
 
+            const count = formattedDoctors.length;
             return {
                 ...doc,
                 clinicLocation,
