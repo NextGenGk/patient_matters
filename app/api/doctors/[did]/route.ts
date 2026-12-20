@@ -24,7 +24,7 @@ export async function GET(
                 d.address_line1, d.address_line2, d.city, d.state, d.postal_code,
                 d.languages, d.is_verified, d.verification_rejected,
                 d.avg_rating, d.total_reviews, d.created_at,
-                u.name,
+                u.name, u.is_verified as user_is_verified,
                 CASE
                     WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL
                     ELSE u.profile_image_url
@@ -46,10 +46,11 @@ export async function GET(
 
         const formattedDoctor = {
             ...doctor,
+            is_verified: Boolean(doctor.is_verified || doctor.user_is_verified),
             clinicLocation: parseClinicGeo(doctor.address_line2),
             yearsOfExperience: doctor.years_of_experience,
             consultationFee: doctor.consultation_fee,
-            verificationStatus: doctor.is_verified ? 'verified' : 'pending',
+            verificationStatus: (doctor.is_verified || doctor.user_is_verified) ? 'verified' : 'pending',
             user: { name: doctor.name, profileImageUrl: doctor.profile_image_url }
         };
 

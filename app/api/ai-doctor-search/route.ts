@@ -61,9 +61,9 @@ async function getRealDoctorsWithAI(symptoms: string, location = '') {
                 WHERE is_published = true
                 GROUP BY did
             ) rv ON rv.did = d.did
-            WHERE COALESCE(d.is_verified, false) = true
+            WHERE (COALESCE(d.is_verified, false) = true OR COALESCE(u.is_verified, false) = true)
                 AND COALESCE(d.verification_rejected, false) = false
-                AND COALESCE(u.is_active, false) = true
+                AND COALESCE(u.is_active, true) = true
                 AND u.role = 'doctor'
                 AND u.name IS NOT NULL AND TRIM(u.name) <> ''
                 AND u.phone IS NOT NULL AND TRIM(u.phone) <> ''

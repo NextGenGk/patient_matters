@@ -39,7 +39,7 @@ export async function GET(request: NextRequest) {
                 d.address_line1, d.address_line2, d.city, d.state, d.postal_code,
                 d.languages, d.is_verified, d.verification_rejected,
                 d.avg_rating, d.total_reviews, d.created_at,
-                u.name,
+                u.name, u.is_verified as user_is_verified,
                 CASE
                     WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL
                     ELSE u.profile_image_url
@@ -47,9 +47,9 @@ export async function GET(request: NextRequest) {
             FROM doctors d
             JOIN users u ON d.uid = u.uid
             LEFT JOIN clinics c ON d.clinic_id = c.clinic_id
-            WHERE COALESCE(d.is_verified, false) = true
+            WHERE (COALESCE(d.is_verified, false) = true OR COALESCE(u.is_verified, false) = true)
                 AND COALESCE(d.verification_rejected, false) = false
-                AND COALESCE(u.is_active, false) = true
+                AND COALESCE(u.is_active, true) = true
                 AND u.role = 'doctor'
                 AND u.name IS NOT NULL AND TRIM(u.name) <> ''
             ORDER BY d.created_at DESC
@@ -63,14 +63,14 @@ export async function GET(request: NextRequest) {
                 distanceKm = Math.round(haversineKm(userLat, userLng, clinicLocation.latitude, clinicLocation.longitude) * 10) / 10;
             }
 
-            const count = formattedDoctors.length;
             return {
                 ...doc,
                 clinicLocation,
                 distance_km: distanceKm,
+                is_verified: Boolean(doc.is_verified || doc.user_is_verified),
                 consultationFee: doc.consultation_fee,
                 yearsOfExperience: doc.years_of_experience,
-                verificationStatus: doc.is_verified ? 'verified' : 'pending',
+                verificationStatus: (doc.is_verified || doc.user_is_verified) ? 'verified' : 'pending',
                 user: { name: doc.name, profileImageUrl: doc.profile_image_url },
             };
         });
