@@ -2,10 +2,10 @@ import { buildCacheKey } from '../cache';
 
 export const PatientCacheKeys = {
   platformFee: () => buildCacheKey('patient', 'platform-fee'),
-  doctorsList: () => buildCacheKey('patient', 'doctors:list'),
+  doctorsList: () => buildCacheKey('patient', 'doctors:list:v2'),
   doctorsFindAll: (latBucket: string, lngBucket: string) =>
-    buildCacheKey('patient', `doctors:find-all:${latBucket}:${lngBucket}`),
-  doctorDetail: (did: string) => buildCacheKey('patient', `doctor:${did}:detail`),
+    buildCacheKey('patient', `doctors:find-all:v2:${latBucket}:${lngBucket}`),
+  doctorDetail: (did: string) => buildCacheKey('patient', `doctor:${did}:detail:v2`),
   doctorRatingSummary: (did: string) => buildCacheKey('patient', `doctor:${did}:rating-summary`),
   doctorReviews: (did: string, limit: number) =>
     buildCacheKey('patient', `doctor:${did}:reviews:${limit}`),

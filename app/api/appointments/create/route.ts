@@ -56,9 +56,9 @@ export async function POST(request: NextRequest) {
             FROM doctors d
             JOIN users u ON u.uid = d.uid
             WHERE d.did = ${did}
-              AND COALESCE(d.is_verified, false) = true
+              AND (COALESCE(d.is_verified, false) = true OR COALESCE(u.is_verified, false) = true)
               AND COALESCE(d.verification_rejected, false) = false
-              AND COALESCE(u.is_active, false) = true
+              AND COALESCE(u.is_active, true) = true
               AND u.role = 'doctor'
         `;
 

@@ -16,7 +16,7 @@ export async function GET() {
                 d.address_line1, d.address_line2, d.city, d.state, d.postal_code,
                 d.languages, d.is_verified, d.verification_rejected,
                 d.avg_rating, d.total_reviews, d.created_at,
-                u.name AS "user_name",
+                u.name AS "user_name", u.is_verified AS "user_is_verified",
                 CASE
                     WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL
                     ELSE u.profile_image_url
@@ -24,9 +24,9 @@ export async function GET() {
             FROM doctors d
             JOIN users u ON d.uid = u.uid
             LEFT JOIN clinics c ON d.clinic_id = c.clinic_id
-            WHERE COALESCE(d.is_verified, false) = true
+            WHERE (COALESCE(d.is_verified, false) = true OR COALESCE(u.is_verified, false) = true)
                 AND COALESCE(d.verification_rejected, false) = false
-                AND COALESCE(u.is_active, false) = true
+                AND COALESCE(u.is_active, true) = true
                 AND u.role = 'doctor'
                 AND u.name IS NOT NULL AND TRIM(u.name) <> ''
             ORDER BY d.years_of_experience DESC
@@ -35,7 +35,8 @@ export async function GET() {
 
         const formattedDoctors = doctors.map(d => ({
             ...d,
-            verificationStatus: d.is_verified ? 'verified' : 'pending',
+            is_verified: Boolean(d.is_verified || d.user_is_verified),
+            verificationStatus: (d.is_verified || d.user_is_verified) ? 'verified' : 'pending',
             user: {
                 name: d.user_name,
                 profileImageUrl: d.user_profile_image_url,
