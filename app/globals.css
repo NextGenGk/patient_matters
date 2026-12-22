@@ -815,17 +815,18 @@ input[type="time"]::-webkit-calendar-picker-indicator {
 
 /* Hover States Logic */
 body.cursor-hover #cursor-outer {
-  width: 42px;
-  height: 42px;
-  background: rgba(16, 185, 129, 0.14);
-  border-color: rgba(16, 185, 129, 0.65);
+  width: 44px;
+  height: 44px;
+  background: rgba(236, 72, 153, 0.22);
+  border-color: #ec4899;
+  box-shadow: 0 0 18px rgba(236, 72, 153, 0.35);
   backdrop-filter: blur(2px);
 }
 
 body.cursor-hover #cursor-inner {
   width: 8px;
   height: 8px;
-  background: var(--forest-700);
+  background: #db2777;
 }
 
 body.cursor-image #cursor-outer {
@@ -870,6 +871,18 @@ body.cursor-clicked #cursor-inner {
   .custom-cursor-active a,
   .custom-cursor-active button {
     cursor: none !important;
+  }
+}
+
+/* Smooth scrolling across the site */
+html {
+  scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 

@@ -103,10 +103,8 @@ export default function Footer() {
         </>
       }
       legal={[
-        { label: "Patient Privacy", href: "/privacy-policy" },
-        { label: "Doctor Privacy", href: "/doctor/privacy-policy" },
+        { label: "Privacy", href: "/privacy-policy" },
         { label: "Delete Account", href: "/delete-account" },
-        { label: "Doctor Deletion", href: "/doctor/delete-account" },
         { label: "Terms", href: "/terms-and-conditions" },
         { label: "Refunds", href: "/refund-policy" },
         { label: "Disclaimer", href: "/disclaimer" },
