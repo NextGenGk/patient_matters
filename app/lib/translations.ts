@@ -434,11 +434,97 @@ export function getCachedTranslation(text: string, locale: string): string | nul
   return null;
 }
 
+const MAX_TRANSLATION_CACHE_PER_LOCALE = 500;
+const inFlightTranslations = new Map<string, Promise<string | null>>();
+
 export function setCachedTranslation(text: string, locale: string, translation: string): void {
   let localeCache = translationCache.get(locale);
   if (!localeCache) {
     localeCache = new Map();
     translationCache.set(locale, localeCache);
   }
+  if (localeCache.size >= MAX_TRANSLATION_CACHE_PER_LOCALE && !localeCache.has(text)) {
+    const oldestKey = localeCache.keys().next().value;
+    if (oldestKey !== undefined) localeCache.delete(oldestKey);
+  }
   localeCache.set(text, translation);
+}
+
+const pendingBatches = new Map<
+  string,
+  {
+    items: Map<string, Array<(val: string | null) => void>>;
+    timer: ReturnType<typeof setTimeout>;
+  }
+>();
+
+function flushBatch(targetLocale: string) {
+  const batch = pendingBatches.get(targetLocale);
+  if (!batch) return;
+  pendingBatches.delete(targetLocale);
+
+  const entries = Array.from(batch.items.entries());
+  const payloadObj: Record<string, string> = {};
+  entries.forEach(([text], idx) => {
+    payloadObj[`k${idx}`] = text;
+  });
+
+  fetch('/api/translate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: payloadObj,
+      sourceLocale: 'en',
+      targetLocale,
+      type: 'object',
+    }),
+  })
+    .then((res) => res.json())
+    .then((data) => {
+      const translatedObj = data?.success && data?.result && typeof data.result === 'object' ? data.result : null;
+      entries.forEach(([original, resolvers], idx) => {
+        const translated = translatedObj ? translatedObj[`k${idx}`] : null;
+        const val = typeof translated === 'string' && translated.trim() ? translated : null;
+        if (val) {
+          setCachedTranslation(original, targetLocale, val);
+        }
+        inFlightTranslations.delete(`${targetLocale}:${original}`);
+        resolvers.forEach((resolve) => resolve(val));
+      });
+    })
+    .catch(() => {
+      entries.forEach(([original, resolvers]) => {
+        inFlightTranslations.delete(`${targetLocale}:${original}`);
+        resolvers.forEach((resolve) => resolve(null));
+      });
+    });
+}
+
+export async function translateWithDedupe(text: string, targetLocale: string): Promise<string | null> {
+  const staticHit = getStaticTranslation(text, targetLocale);
+  if (staticHit) return staticHit;
+
+  const cachedHit = getCachedTranslation(text, targetLocale);
+  if (cachedHit) return cachedHit;
+
+  const flightKey = `${targetLocale}:${text}`;
+  const existing = inFlightTranslations.get(flightKey);
+  if (existing) return existing;
+
+  const promise = new Promise<string | null>((resolve) => {
+    let batch = pendingBatches.get(targetLocale);
+    if (!batch) {
+      batch = {
+        items: new Map(),
+        timer: setTimeout(() => flushBatch(targetLocale), 25),
+      };
+      pendingBatches.set(targetLocale, batch);
+    }
+    const resolvers = batch.items.get(text) ?? [];
+    resolvers.push(resolve);
+    batch.items.set(text, resolvers);
+  });
+
+  inFlightTranslations.set(flightKey, promise);
+  return promise;
 }

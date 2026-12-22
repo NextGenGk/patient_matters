@@ -4,7 +4,7 @@ function makeQueryClient() {
   return new QueryClient({
     defaultOptions: {
       queries: {
-        staleTime: Infinity,
+        staleTime: 60_000,
         gcTime: 5 * 60_000,
         retry: 1,
         refetchOnWindowFocus: false,

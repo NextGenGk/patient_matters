@@ -84,6 +84,7 @@ export default function AppointmentChatScreen() {
   const insets = useSafeAreaInsets();
   const { aid } = useLocalSearchParams();
   const router = useRouter();
+  const optimisticSeqRef = useRef(0);
   const token = useAuthToken();
   const { data: identity } = usePatientIdentity(token);
   const { session, startCall } = useCall();
@@ -173,8 +174,6 @@ export default function AppointmentChatScreen() {
 
   const flatListRef = useRef<FlatList>(null);
   const pollTimerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const notifiedMessageIdsRef = useRef<Set<string>>(new Set());
-  const fetchingRef = useRef(false);
 
   const fetchMessages = useCallback(async (isInitial = false) => {
     if (!aid || !token) return;
@@ -253,25 +252,9 @@ export default function AppointmentChatScreen() {
     }
   }, [aid, token]);
 
-  useEffect(() => {
-    setMessages([]);
-    setAppointmentInfo(null);
-    setCanChat(false);
-    setChatArchived(false);
-    setStatusMessage('');
-    setInputContent('');
-    setDismissedRequestId(null);
-    notifiedMessageIdsRef.current.clear();
-    fetchingRef.current = false;
-  }, [aid]);
-
-  // Initial fetch and real-time polling (simulating WebSocket fallback across devices)
+  // Initial fetch; refresh on focus (no constant polling).
   useEffect(() => {
     void fetchMessages(true);
-    pollTimerRef.current = setInterval(() => {
-      void fetchMessages(false);
-    }, 1200);
-
     return () => {
       if (pollTimerRef.current) clearInterval(pollTimerRef.current);
     };
@@ -285,7 +268,7 @@ export default function AppointmentChatScreen() {
     setInputContent('');
 
     // Instant optimistic message - displayed IMMEDIATELY without delay
-    const tempId = `temp_${Date.now()}`;
+    const tempId = `temp_${(optimisticSeqRef.current += 1)}`;
     const optimisticMessage: ChatMessage = {
       message_id: tempId,
       aid: String(aid),
@@ -542,9 +525,7 @@ export default function AppointmentChatScreen() {
             <RefreshCw size={16} color="#FFFFFF" />
           )}
           <Text style={styles.callActionText}>
-            {isVideoConsultation
-              ? (session?.aid === aid && session.status === 'active' ? 'Rejoin' : 'Call')
-              : 'Switch to Video'}
+            {Boolean(aid && session?.aid === aid && session?.status === 'active') ? 'Rejoin' : 'Call'}
           </Text>
         </TouchableOpacity>
       </View>
@@ -768,27 +749,20 @@ export default function AppointmentChatScreen() {
                         }}
                         activeOpacity={0.7}
                       >
-                        <View
-                          style={[
-                            styles.rapidoOptionIconCircle,
-                            { backgroundColor: COLORS.primaryLight },
-                          ]}
-                        >
-                          <Video size={20} color={COLORS.primary} />
-                        </View>
-                        <View style={{ flex: 1 }}>
-                          <Text style={styles.rapidoOptionTitle}>
-                            {session?.aid === aid && session.status === 'active'
-                              ? 'Rejoin Video Call'
-                              : 'Call Doctor'}
-                          </Text>
-                          <Text style={styles.rapidoOptionSubtitle}>
-                            Start instant video/audio consultation with doctor
-                          </Text>
-                        </View>
-                        <ChevronRight size={18} color="#94A3B8" />
-                      </TouchableOpacity>
-                    ) : null}
+                        <Video size={20} color={COLORS.primary} />
+                      </View>
+                      <View style={{ flex: 1 }}>
+                        <Text style={styles.rapidoOptionTitle}>
+                          {Boolean(aid && session?.aid === aid && session?.status === 'active')
+                            ? 'Rejoin Video Call'
+                            : 'Call Doctor'}
+                        </Text>
+                        <Text style={styles.rapidoOptionSubtitle}>
+                          Start instant video/audio consultation with doctor
+                        </Text>
+                      </View>
+                      <ChevronRight size={18} color="#94A3B8" />
+                    </TouchableOpacity>
 
                     {/* Option 2: Change Consultation */}
                     <TouchableOpacity

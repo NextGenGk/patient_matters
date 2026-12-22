@@ -8,26 +8,25 @@ export default function CustomCursor() {
   const cursorX = useMotionValue(-100);
   const cursorY = useMotionValue(-100);
   
-  const springConfig = { damping: 30, stiffness: 350, mass: 0.5 };
+  const springConfig = { damping: 32, stiffness: 520, mass: 0.22 };
   const cursorXSpring = useSpring(cursorX, springConfig);
   const cursorYSpring = useSpring(cursorY, springConfig);
 
   useEffect(() => {
-    // Detect mobile and touch-capable devices to bypass custom cursor entirely
-    const isTouchDevice = 'ontouchstart' in window || navigator.maxTouchPoints > 0 || window.matchMedia('(max-width: 768px)').matches;
-    if (isTouchDevice) {
+    const isFinePointer = window.matchMedia('(pointer: fine)').matches;
+    if (!isFinePointer) {
       setMounted(false);
       return;
     }
 
     setMounted(true);
-    
+
     const moveCursor = (e: MouseEvent) => {
       cursorX.set(e.clientX);
       cursorY.set(e.clientY);
     };
 
-    window.addEventListener('mousemove', moveCursor);
+    window.addEventListener('mousemove', moveCursor, { passive: true });
 
     // Clean up body hover classes on mount
     document.body.classList.remove('cursor-hover', 'cursor-image', 'cursor-heading', 'cursor-clicked');
@@ -82,8 +81,8 @@ export default function CustomCursor() {
       <motion.div
         id="cursor-outer"
         style={{
-          left: cursorXSpring,
-          top: cursorYSpring,
+          x: cursorXSpring,
+          y: cursorYSpring,
           translateX: '-50%',
           translateY: '-50%',
         }}
@@ -91,8 +90,8 @@ export default function CustomCursor() {
       <motion.div
         id="cursor-inner"
         style={{
-          left: cursorX,
-          top: cursorY,
+          x: cursorX,
+          y: cursorY,
           translateX: '-50%',
           translateY: '-50%',
         }}

@@ -5,8 +5,9 @@ type NotificationsModule = typeof import('expo-notifications');
 
 export const PUSH_CHANNEL_ID = 'patient-updates-v2';
 
-// SDK 57: push notifications are unavailable in Expo Go on Android, and the
-// native channel APIs crash there. `isRunningInExpoGo()` is the supported check.
+// SDK 57: `Constants.appOwnership` / `expoGoConfig` are deprecated and null in
+// Expo Go, so they silently return false and re-enable the crashing native
+// calls. `isRunningInExpoGo()` is the supported detection API.
 export const isExpoGo = Platform.OS !== 'web' && isRunningInExpoGo();
 
 const LEGACY_PUSH_CHANNEL_IDS = ['patient-updates'];

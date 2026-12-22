@@ -163,7 +163,7 @@ async function scheduleWithFallback(
       trigger: {
         type: n.SchedulableTriggerInputTypes.DATE,
         date: targetDate,
-        channelId: CHANNEL_ID,
+        ...(isExpoGo ? {} : { channelId: CHANNEL_ID }),
       },
     });
   } catch {
@@ -174,7 +174,7 @@ async function scheduleWithFallback(
       trigger: {
         type: n.SchedulableTriggerInputTypes.TIME_INTERVAL,
         seconds,
-        channelId: CHANNEL_ID,
+        ...(isExpoGo ? {} : { channelId: CHANNEL_ID }),
       },
     });
   }
@@ -296,7 +296,7 @@ export async function scheduleSnoozeNotification(
         data: { url: DOSE_TAP_URL, adherenceId: record.adherence_id, snoozed: true },
       },
       trigger: {
-        channelId: CHANNEL_ID,
+        ...(isExpoGo ? {} : { channelId: CHANNEL_ID }),
       } as any,
     }).catch(() => {});
 

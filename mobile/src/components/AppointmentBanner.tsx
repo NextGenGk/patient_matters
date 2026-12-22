@@ -30,8 +30,8 @@ const COLORS = {
   primaryDark: "#036945",
   primarySoft: "#ECFDF5",
   cardBg: "#DCFCE7",
-  onlineCardBg: "#DCFCE7",
-  onlineAccent: "#048256",
+  onlineCardBg: "#E6F4FE",
+  onlineAccent: "#0369A1",
   text: "#030315",
   gray: "#4B5563",
   white: "#FFFFFF",
@@ -108,10 +108,8 @@ export function AppointmentBanner({
   const countdown = formatCountdownHMS(targetMs, nowMs);
   const dateTimeLabel = formatAppointmentDateTime(appointment);
 
-  const isVideoMode =
-    appointment.mode === "online" || appointment.mode === "video";
   const canJoinCall =
-    isVideoMode &&
+    !isOffline &&
     (appointment.status === "confirmed" ||
       appointment.status === "in_progress") &&
     Boolean(appointment.call_available ?? appointment.callAvailable);
@@ -251,19 +249,16 @@ export function AppointmentBanner({
       </View>
 
       <View style={styles.actionsRow}>
-        {isOffline && (clinicLocation || clinicAddress) ? (
+        {isOffline && clinicLocation ? (
           <TouchableOpacity
             style={styles.primaryBtn}
             onPress={() => {
-              void openClinicDirections(
-                clinicLocation ?? { address: clinicAddress, label: docName },
-                () => {
-                  Alert.alert(
-                    "Maps Unavailable",
-                    "Could not open maps on this device.",
-                  );
-                },
-              );
+              void openClinicDirections(clinicLocation, () => {
+                Alert.alert(
+                  "Maps Unavailable",
+                  "Could not open maps on this device.",
+                );
+              });
             }}
             activeOpacity={0.85}
           >
@@ -301,7 +296,7 @@ export function AppointmentBanner({
         <TouchableOpacity
           style={[
             styles.secondaryBtn,
-            !((isOffline && (clinicLocation || clinicAddress)) || canJoinCall) &&
+            !((isOffline && clinicLocation) || canJoinCall) &&
               styles.primaryBtn,
           ]}
           onPress={handleOpenInfo}
@@ -310,7 +305,7 @@ export function AppointmentBanner({
           <Clock
             size={14}
             color={
-              !((isOffline && (clinicLocation || clinicAddress)) || canJoinCall)
+              !((isOffline && clinicLocation) || canJoinCall)
                 ? COLORS.white
                 : COLORS.text
             }
@@ -318,7 +313,7 @@ export function AppointmentBanner({
           <Text
             style={[
               styles.secondaryBtnText,
-              !((isOffline && (clinicLocation || clinicAddress)) || canJoinCall) &&
+              !((isOffline && clinicLocation) || canJoinCall) &&
                 styles.primaryBtnText,
             ]}
           >

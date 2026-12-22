@@ -20,15 +20,16 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'No audio file provided' }, { status: 400 });
     }
 
-    const elevenLabsApiKey = process.env.ELEVENLABS_API_KEY || process.env.EXPO_PUBLIC_ELEVENLABS_API_KEY || '';
+    const elevenLabsApiKey = process.env.ELEVENLABS_API_KEY || '';
     if (!elevenLabsApiKey) {
       return NextResponse.json({ error: 'Missing ElevenLabs API key' }, { status: 500 });
     }
 
     // 1. Transcribe with ElevenLabs (model_id: scribe_v2)
+    const uploadName = (audioFile instanceof File && audioFile.name) ? audioFile.name : 'recording.webm';
     const elFormData = new FormData();
     elFormData.append('model_id', 'scribe_v2');
-    elFormData.append('file', audioFile, 'recording.m4a');
+    elFormData.append('file', audioFile, uploadName);
 
     const elResponse = await fetch(ELEVENLABS_STT_URL, {
       method: 'POST',

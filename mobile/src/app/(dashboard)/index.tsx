@@ -71,7 +71,7 @@ function sortByRatingDesc(a: any, b: any): number {
 }
 
 export default function Dashboard() {
-  const searchInputRef = useRef<TextInput>(null);
+  const searchInputRef = useRef<React.ComponentRef<typeof TextInput>>(null);
   const router = useRouter();
   const insets = useSafeAreaInsets();
   const openVoiceSearch = useVoiceSearchStore((state) => state.open);
@@ -154,9 +154,11 @@ export default function Dashboard() {
 
 
   const uidRef = useRef(uid);
-  uidRef.current = uid;
   const isIdentityLoadingRef = useRef(isIdentityLoading);
-  isIdentityLoadingRef.current = isIdentityLoading;
+  useEffect(() => {
+    uidRef.current = uid;
+    isIdentityLoadingRef.current = isIdentityLoading;
+  }, [uid, isIdentityLoading]);
   const isFetchingRef = useRef(false);
   const [refreshing, setRefreshing] = useState(false);
 
@@ -174,33 +176,11 @@ export default function Dashboard() {
         const clientDate = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}`;
         const clientTime = `${now.getHours().toString().padStart(2, '0')}:${now.getMinutes().toString().padStart(2, '0')}:00`;
 
-        if (isPullToRefresh) {
-          invalidateCachePrefix('patient:doctors:');
-          invalidateCachePrefix('patient:appointments:');
-        }
-        const [profileRes, statRes, docData, adherenceRes] = await Promise.all([
-          fetchWithAuth('/api/patient/profile', resolvedToken).catch(() => null),
+        const [statRes, docRes, adherenceRes] = await Promise.all([
           fetchWithAuth('/api/patient/dashboard', resolvedToken).catch(() => null),
-          getOrFetchCached(
-            'patient:doctors:find-all:none',
-            60_000,
-            async () => {
-              const r = await fetchWithAuth('/api/doctors/find-all', resolvedToken);
-              return r.json();
-            },
-            (d) => Boolean(d?.success),
-          ).catch(() => null),
+          fetchWithAuth('/api/doctors/find-all?limit=3', resolvedToken).catch(() => null),
           fetchWithAuth(`/api/patient/adherence/stats?client_date=${clientDate}&client_time=${clientTime}`, resolvedToken).catch(() => null),
         ]);
-
-        if (profileRes) {
-          const profileData = await profileRes.json().catch(() => null);
-          if (profileData?.success && profileData?.user) {
-            if (profileData.user.name) setProfileName(profileData.user.name);
-            if (profileData.user.profileImageUrl) setProfileImage(profileData.user.profileImageUrl);
-            else if (profileData.user.profile_image_url) setProfileImage(profileData.user.profile_image_url);
-          }
-        }
 
         if (statRes) {
           const statData = await statRes.json().catch(() => null);
@@ -236,14 +216,26 @@ export default function Dashboard() {
     void fetchData(true);
   }, [fetchData]);
 
+  const hasMountedFocusRef = useRef(false);
+
   useEffect(() => {
     if (!isIdentityLoading) {
-      void fetchData(false);
+      queueMicrotask(() => {
+        if (identity?.name) setProfileName(identity.name);
+        if (identity?.profileImageUrl || identity?.profile_image_url) {
+          setProfileImage(identity.profileImageUrl || identity.profile_image_url);
+        }
+        void fetchData(false);
+      });
     }
-  }, [isIdentityLoading, uid, fetchData]);
+  }, [isIdentityLoading, uid, identity?.name, identity?.profileImageUrl, identity?.profile_image_url, fetchData]);
 
   useFocusEffect(
     useCallback(() => {
+      if (!hasMountedFocusRef.current) {
+        hasMountedFocusRef.current = true;
+        return;
+      }
       if (!isIdentityLoadingRef.current) {
         void fetchData(false);
       }
@@ -364,7 +356,6 @@ export default function Dashboard() {
 
   useEffect(() => {
     if (Platform.OS === 'android') {
-      StatusBar.setBackgroundColor('#048256', true);
       StatusBar.setBarStyle('light-content', true);
     }
   }, []);
@@ -381,7 +372,7 @@ export default function Dashboard() {
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
       <ExpoStatusBar style="light" />
       {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" backgroundColor="#048256" translucent={false} />
+        <StatusBar barStyle="light-content" />
       )}
       {insets.top > 0 && (
         <View style={{ height: insets.top, backgroundColor: '#048256' }} />
@@ -559,31 +550,26 @@ export default function Dashboard() {
         
         {/* Popular Doctors */}
         <View style={[styles.section, { marginBottom: 4 }]}>
-          <View style={[styles.sectionHeader, { marginBottom: 14 }]}>
+          <View style={[styles.sectionHeader, { marginBottom: 12 }]}>
             <Text style={styles.sectionTitle}>Popular Doctors</Text>
             <View style={styles.popularHeaderActions}>
               <TouchableOpacity
-                style={[styles.filterToggleBtn, showPopularFilters && styles.filterToggleBtnActive]}
+                style={[styles.filterToggleBtn, (showPopularFilters || activePopularFilterCount > 0) && styles.filterToggleBtnActive]}
                 onPress={() => setShowPopularFilters((prev) => !prev)}
                 activeOpacity={0.8}
               >
                 <SlidersHorizontal
                   size={14}
-                  color={showPopularFilters ? COLORS.white : COLORS.text}
+                  color={showPopularFilters || activePopularFilterCount > 0 ? COLORS.white : COLORS.text}
                 />
                 <Text
                   style={[
                     styles.filterToggleText,
-                    showPopularFilters && styles.filterToggleTextActive,
+                    (showPopularFilters || activePopularFilterCount > 0) && styles.filterToggleTextActive,
                   ]}
                 >
-                  Filter
+                  Filter{activePopularFilterCount > 0 ? ` (${activePopularFilterCount})` : ''}
                 </Text>
-                {activePopularFilterCount > 0 && (
-                  <View style={styles.popularFilterBadge}>
-                    <Text style={styles.popularFilterBadgeText}>{activePopularFilterCount}</Text>
-                  </View>
-                )}
               </TouchableOpacity>
               <TouchableOpacity style={styles.seeAll} onPress={() => router.push('/doctors')}>
                 <Text style={styles.seeAllText}>See All</Text>
@@ -592,10 +578,38 @@ export default function Dashboard() {
             </View>
           </View>
 
+          {allSpecs.length > 0 && (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.specChipRow}
+            >
+              <TouchableOpacity
+                style={[styles.specChip, selectedSpec === 'all' && styles.specChipActive]}
+                onPress={() => setSelectedSpec('all')}
+              >
+                <Text style={[styles.specChipText, selectedSpec === 'all' && styles.specChipTextActive]}>
+                  All
+                </Text>
+              </TouchableOpacity>
+              {allSpecs.map((spec) => (
+                <TouchableOpacity
+                  key={spec}
+                  style={[styles.specChip, selectedSpec === spec && styles.specChipActive]}
+                  onPress={() => setSelectedSpec(spec)}
+                >
+                  <Text style={[styles.specChipText, selectedSpec === spec && styles.specChipTextActive]}>
+                    {spec}
+                  </Text>
+                </TouchableOpacity>
+              ))}
+            </ScrollView>
+          )}
+
           {showPopularFilters && (
             <View style={styles.filterPanel}>
               <View style={styles.filterPanelHeader}>
-                <Text style={styles.filterLabel}>Speciality</Text>
+                <Text style={styles.filterPanelTitle}>Sort & Filter</Text>
                 {activePopularFilterCount > 0 && (
                   <TouchableOpacity
                     onPress={() => {
@@ -609,55 +623,23 @@ export default function Dashboard() {
                   </TouchableOpacity>
                 )}
               </View>
-              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalChipRow}>
-                {['all', ...allSpecs].map((spec) => (
-                  <TouchableOpacity
-                    key={spec}
-                    style={[styles.filterChip, selectedSpec === spec && styles.filterChipActive]}
-                    onPress={() => setSelectedSpec(spec)}
-                  >
-                    <Text style={[styles.filterChipText, selectedSpec === spec && styles.filterChipTextActive]}>
-                      {spec === 'all' ? 'All' : spec}
-                    </Text>
-                  </TouchableOpacity>
-                ))}
-              </ScrollView>
 
-              {allCities.length > 0 && (
-                <>
-                  <Text style={styles.filterLabel}>City</Text>
-                  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalChipRow}>
-                    {['all', ...allCities].map((city) => (
-                      <TouchableOpacity
-                        key={city}
-                        style={[styles.filterChip, selectedCity === city && styles.filterChipActive]}
-                        onPress={() => setSelectedCity(city)}
-                      >
-                        <Text style={[styles.filterChipText, selectedCity === city && styles.filterChipTextActive]}>
-                          {city === 'all' ? 'All' : city}
-                        </Text>
-                      </TouchableOpacity>
-                    ))}
-                  </ScrollView>
-                </>
-              )}
-
-              <Text style={styles.filterLabel}>Sort by</Text>
+              <Text style={styles.filterGroupLabel}>Sort By</Text>
               <View style={styles.filterOptionWrap}>
                 {[
-                  { key: 'top_rated', label: 'Top rated' },
-                  { key: 'fee_low', label: 'Fee: low to high' },
-                  { key: 'experience', label: 'Most experienced' },
+                  { key: 'top_rated', label: 'Highest Rated' },
+                  { key: 'fee_low', label: 'Lowest Fee' },
+                  { key: 'experience', label: 'Most Experienced' },
                 ].map((opt) => (
                   <TouchableOpacity
                     key={opt.key}
-                    style={[styles.filterChip, popularSort === opt.key && styles.filterChipActive]}
+                    style={[styles.filterOptionChip, popularSort === opt.key && styles.filterOptionChipActive]}
                     onPress={() => setPopularSort(opt.key as PopularSortMode)}
                   >
                     <Text
                       style={[
-                        styles.filterChipText,
-                        popularSort === opt.key && styles.filterChipTextActive,
+                        styles.filterOptionText,
+                        popularSort === opt.key && styles.filterOptionTextActive,
                       ]}
                     >
                       {opt.label}
@@ -665,6 +647,57 @@ export default function Dashboard() {
                   </TouchableOpacity>
                 ))}
               </View>
+
+              <Text style={styles.filterGroupLabel}>Minimum Rating</Text>
+              <View style={styles.filterOptionWrap}>
+                {[
+                  { val: 0, label: 'Any' },
+                  { val: 4, label: '4.0+ ★' },
+                  { val: 3, label: '3.0+ ★' },
+                ].map((opt) => (
+                  <TouchableOpacity
+                    key={opt.val}
+                    style={[styles.filterOptionChip, minRating === opt.val && styles.filterOptionChipActive]}
+                    onPress={() => setMinRating(opt.val)}
+                  >
+                    <Text
+                      style={[
+                        styles.filterOptionText,
+                        minRating === opt.val && styles.filterOptionTextActive,
+                      ]}
+                    >
+                      {opt.label}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </View>
+
+              {allCities.length > 0 && (
+                <>
+                  <Text style={styles.filterGroupLabel}>City</Text>
+                  <View style={styles.filterOptionWrap}>
+                    <TouchableOpacity
+                      style={[styles.filterOptionChip, selectedCity === 'all' && styles.filterOptionChipActive]}
+                      onPress={() => setSelectedCity('all')}
+                    >
+                      <Text style={[styles.filterOptionText, selectedCity === 'all' && styles.filterOptionTextActive]}>
+                        All Cities
+                      </Text>
+                    </TouchableOpacity>
+                    {allCities.map((city) => (
+                      <TouchableOpacity
+                        key={city}
+                        style={[styles.filterOptionChip, selectedCity === city && styles.filterOptionChipActive]}
+                        onPress={() => setSelectedCity(city)}
+                      >
+                        <Text style={[styles.filterOptionText, selectedCity === city && styles.filterOptionTextActive]}>
+                          {city}
+                        </Text>
+                      </TouchableOpacity>
+                    ))}
+                  </View>
+                </>
+              )}
             </View>
           )}
           
@@ -725,7 +758,7 @@ export default function Dashboard() {
       >
         <SafeAreaView style={styles.resultsSheet} edges={['bottom', 'left', 'right']}>
           {Platform.OS === 'android' && (
-            <StatusBar barStyle="light-content" backgroundColor="#048256" translucent={false} />
+            <StatusBar barStyle="light-content" />
           )}
           {insets.top > 0 && (
             <View style={{ height: insets.top, backgroundColor: '#048256' }} />
@@ -806,8 +839,8 @@ const styles = StyleSheet.create({
     position: 'relative',
     overflow: 'hidden',
     paddingHorizontal: 16,
-    paddingTop: 12,
-    paddingBottom: 20,
+    paddingTop: 6,
+    paddingBottom: 18,
     marginBottom: 20,
     borderBottomLeftRadius: 24,
     borderBottomRightRadius: 24,
@@ -1012,50 +1045,45 @@ const styles = StyleSheet.create({
   },
   filterToggleText: { fontSize: 12, fontFamily: FONTS.semiBold, color: COLORS.text },
   filterToggleTextActive: { color: COLORS.white },
-  popularFilterBadge: {
-    backgroundColor: '#EF4444',
-    minWidth: 18,
-    height: 18,
-    borderRadius: 9,
-    alignItems: 'center',
-    justifyContent: 'center',
-    paddingHorizontal: 4,
-    marginLeft: 2,
-  },
-  popularFilterBadgeText: {
-    color: '#FFFFFF',
-    fontSize: 10,
-    lineHeight: 12,
-    fontFamily: FONTS.bold,
-  },
-  filterPanel: {
-    backgroundColor: '#f9fafb',
-    borderRadius: 12,
-    padding: 12,
-    marginBottom: 16,
+  specChipRow: { gap: 8, paddingBottom: 14 },
+  specChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 7,
+    borderRadius: 10,
+    backgroundColor: COLORS.white,
     borderWidth: 1,
-    borderColor: '#e5e7eb',
+    borderColor: COLORS.lightGray,
+  },
+  specChipActive: { backgroundColor: COLORS.primary, borderColor: COLORS.primary },
+  specChipText: { fontSize: 12, fontFamily: FONTS.medium, color: COLORS.text },
+  specChipTextActive: { color: COLORS.white, fontFamily: FONTS.bold },
+  filterPanel: {
+    backgroundColor: COLORS.white,
+    borderRadius: 14,
+    padding: 14,
+    marginBottom: 14,
+    borderWidth: 1,
+    borderColor: COLORS.lightGray,
   },
   filterPanelHeader: {
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
+    marginBottom: 8,
   },
+  filterPanelTitle: { fontSize: 13, fontFamily: FONTS.bold, color: COLORS.text },
   resetFilterText: { fontSize: 12, fontFamily: FONTS.bold, color: COLORS.primary },
-  filterLabel: { fontSize: 12, fontFamily: FONTS.bold, color: '#6b7280', marginTop: 8, marginBottom: 6 },
-  horizontalChipRow: { flexDirection: 'row', gap: 8, paddingBottom: 4 },
-  filterOptionWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, paddingBottom: 4 },
-  filterChip: {
-    borderWidth: 1,
-    borderColor: '#e5e7eb',
-    backgroundColor: '#ffffff',
-    borderRadius: 20,
-    paddingHorizontal: 14,
-    paddingVertical: 8,
+  filterGroupLabel: { fontSize: 11, fontFamily: FONTS.semiBold, color: COLORS.gray, marginTop: 8, marginBottom: 6 },
+  filterOptionWrap: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  filterOptionChip: {
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: 8,
+    backgroundColor: COLORS.background,
   },
-  filterChipActive: { backgroundColor: '#EDF7E3', borderColor: '#048256' },
-  filterChipText: { fontSize: 13, color: '#374151', fontFamily: FONTS.regular },
-  filterChipTextActive: { color: '#048256', fontFamily: FONTS.semiBold },
+  filterOptionChipActive: { backgroundColor: COLORS.primaryLight, borderWidth: 1, borderColor: COLORS.primary },
+  filterOptionText: { fontSize: 12, fontFamily: FONTS.medium, color: COLORS.text },
+  filterOptionTextActive: { color: COLORS.primary, fontFamily: FONTS.bold },
   emptyDoctorsBox: { alignItems: 'center', paddingVertical: 20, gap: 10 },
   emptyDoctorsText: { textAlign: 'center', color: COLORS.gray, fontFamily: FONTS.regular, fontSize: 13 },
   resetEmptyBtn: { backgroundColor: COLORS.primary, paddingHorizontal: 14, paddingVertical: 8, borderRadius: 10 },

@@ -9,10 +9,17 @@ function getCleanEnv(val: string | undefined): string {
   return val.split(' ')[0].trim();
 }
 
-const razorpay = new Razorpay({
-  key_id: getCleanEnv(process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID),
-  key_secret: getCleanEnv(process.env.RAZORPAY_KEY_SECRET),
-});
+function getRazorpayClient(): Razorpay {
+  const keyId = getCleanEnv(process.env.RAZORPAY_KEY_ID || process.env.NEXT_PUBLIC_RAZORPAY_KEY_ID);
+  const keySecret = getCleanEnv(process.env.RAZORPAY_KEY_SECRET);
+  if (!keyId || !keySecret) {
+    throw new Error('Razorpay credentials are not configured');
+  }
+  return new Razorpay({
+    key_id: keyId,
+    key_secret: keySecret,
+  });
+}
 
 export async function POST(request: NextRequest) {
   try {
@@ -38,9 +45,9 @@ export async function POST(request: NextRequest) {
       FROM doctors d
       JOIN users u ON u.uid = d.uid
       WHERE d.did = ${did}
-        AND COALESCE(d.is_verified, false) = true
+        AND (COALESCE(d.is_verified, false) = true OR COALESCE(u.is_verified, false) = true)
         AND COALESCE(d.verification_rejected, false) = false
-        AND COALESCE(u.is_active, false) = true
+        AND COALESCE(u.is_active, true) = true
         AND u.role = 'doctor'
     `;
 
@@ -92,7 +99,7 @@ export async function POST(request: NextRequest) {
         );
       }
 
-      if (!coupon.isActive) {
+      if (!coupon.is_active) {
         return NextResponse.json(
           { error: `Promo code '${promoCodeInput}' has expired or is inactive` },
           { status: 400 }
@@ -100,8 +107,8 @@ export async function POST(request: NextRequest) {
       }
 
       couponDetails = {
-        discountType: coupon.discountType as 'percentage' | 'fixed',
-        discountValue: Number(coupon.discountValue),
+        discountType: coupon.discount_type as 'percentage' | 'fixed',
+        discountValue: Number(coupon.discount_value),
         couponSystemActive: true
       };
     }
@@ -141,6 +148,7 @@ export async function POST(request: NextRequest) {
 
     let order;
     try {
+      const razorpay = getRazorpayClient();
       order = await razorpay.orders.create(options);
     } catch (error: any) {
       console.error("Razorpay order creation error:", JSON.stringify(error, null, 2));

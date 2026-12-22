@@ -777,22 +777,26 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   }
 }
 /* ═══════════════════════════════════════════════════════════
-   CUSTOM MAGNETIC CURSOR
+   CUSTOM ADAPTIVE CURSOR (MACBOOK-STYLE SMOOTH POINTER)
    ═══════════════════════════════════════════════════════════ */
 #cursor-outer {
   position: fixed;
   top: 0;
   left: 0;
-  width: 40px;
-  height: 40px;
-  border: 1px solid var(--forest-500);
+  width: 28px;
+  height: 28px;
+  border: 1.5px solid rgba(34, 133, 74, 0.55);
+  background: rgba(34, 133, 74, 0.04);
   border-radius: 50%;
   pointer-events: none;
   z-index: 2147483647;
-  transform: translate(-50%, -50%);
-  transition: transform 0.2s cubic-bezier(0.23, 1, 0.32, 1), 
-              width 0.3s ease, height 0.3s ease, 
-              border-color 0.3s ease, background 0.3s ease;
+  will-change: transform, width, height;
+  transition: width 240ms cubic-bezier(0.22, 1, 0.36, 1),
+              height 240ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 220ms ease,
+              background 220ms ease,
+              opacity 200ms ease,
+              backdrop-filter 220ms ease;
 }
 
 #cursor-inner {
@@ -801,69 +805,84 @@ input[type="time"]::-webkit-calendar-picker-indicator {
   left: 0;
   width: 6px;
   height: 6px;
-  background: var(--forest-500);
+  background: var(--forest-600);
   border-radius: 50%;
   pointer-events: none;
   z-index: 2147483647;
-  transform: translate(-50%, -50%);
-  transition: transform 0.15s cubic-bezier(0.23, 1, 0.32, 1);
+  will-change: transform;
+  transition: width 160ms ease, height 160ms ease, background 160ms ease, opacity 160ms ease;
 }
 
 /* Hover States Logic */
 body.cursor-hover #cursor-outer {
-  width: 50px;
-  height: 50px;
-  background: var(--forest-500);
-  border-color: var(--forest-500);
-  opacity: 0.15;
+  width: 44px;
+  height: 44px;
+  background: rgba(236, 72, 153, 0.22);
+  border-color: #ec4899;
+  box-shadow: 0 0 18px rgba(236, 72, 153, 0.35);
+  backdrop-filter: blur(2px);
 }
 
 body.cursor-hover #cursor-inner {
-  transform: translate(-50%, -50%) scale(1.5);
-  background: var(--forest-700);
+  width: 8px;
+  height: 8px;
+  background: #db2777;
 }
 
 body.cursor-image #cursor-outer {
-  width: 80px;
-  height: 80px;
-  border-color: var(--forest-500);
-  background: rgba(34, 133, 74, 0.12);
+  width: 64px;
+  height: 64px;
+  border-color: rgba(16, 185, 129, 0.5);
+  background: rgba(16, 185, 129, 0.1);
+  backdrop-filter: blur(3px);
 }
 
 body.cursor-heading #cursor-outer {
-  width: 96px;
-  height: 96px;
-  background: rgba(34, 133, 74, 0.14);
-  border: 1.5px solid rgba(34, 133, 74, 0.55);
-  opacity: 1;
-}
-
-/* Force hide cursor on Clerk modals when custom cursor is active */
-body:has(#cursor-outer) .cl-rootBox,
-body:has(#cursor-outer) .cl-rootBox *,
-body:has(#cursor-outer) [class*="cl-"] {
-  cursor: none !important;
-}
-
-/* Force Clerk modal below custom cursor */
-.cl-modalBackdrop,
-.cl-rootBox,
-[class*="cl-modal"] {
-  z-index: 99999 !important;
+  width: 60px;
+  height: 60px;
+  background: #ffffff;
+  border-color: transparent;
+  mix-blend-mode: difference;
+  backdrop-filter: none;
 }
 
 body.cursor-heading #cursor-inner {
+  width: 0px;
+  height: 0px;
   opacity: 0;
 }
 
-/* Hide default cursor only on large screens */
+body.cursor-clicked #cursor-outer {
+  width: 22px;
+  height: 22px;
+  background: rgba(16, 185, 129, 0.24);
+  border-color: var(--forest-600);
+}
+
+body.cursor-clicked #cursor-inner {
+  width: 10px;
+  height: 10px;
+  background: var(--forest-800);
+}
+
+/* Hide default cursor only on fine-pointer screens */
 @media (pointer: fine) {
-  .custom-cursor-active {
-    cursor: none !important;
-  }
-  .custom-cursor-active a, 
+  .custom-cursor-active,
+  .custom-cursor-active a,
   .custom-cursor-active button {
     cursor: none !important;
+  }
+}
+
+/* Smooth scrolling across the site */
+html {
+  scroll-behavior: smooth;
+  overscroll-behavior-y: contain;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
   }
 }
 

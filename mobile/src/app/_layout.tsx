@@ -2,10 +2,11 @@ import 'react-native-gesture-handler';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import '../lib/cryptoPolyfill';
 import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSans_700Bold } from '@expo-google-fonts/dm-sans';
-import { ClerkProvider, ClerkLoaded, useAuth } from '@clerk/expo';
+import { ClerkProvider, useAuth } from '@clerk/expo';
 import { Slot, useRouter, useSegments } from 'expo-router';
 import * as SecureStore from 'expo-secure-store';
 import * as SplashScreen from 'expo-splash-screen';
+import * as SystemUI from 'expo-system-ui';
 import React, { useEffect } from 'react';
 import { ActivityIndicator, View, Platform, Text, AppState, StatusBar } from 'react-native';
 import { StatusBar as ExpoStatusBar } from 'expo-status-bar';
@@ -20,6 +21,7 @@ import { ErrorBoundary } from '../components/ErrorBoundary';
 import { CallProvider } from '../components/CallProvider';
 import { registerPushNotifications, subscribeToPushTokenChanges } from '../lib/pushNotifications';
 import { toMobileNotificationHref } from '../lib/notificationRoute';
+import { isExpoGo } from '../lib/notificationChannels';
 import { useVoiceSearchStore } from '../store/voiceSearchStore';
 import AnimatedSplash from '../components/AnimatedSplash';
 
@@ -62,7 +64,7 @@ function RootLayoutNav() {
   useEffect(() => {
     if (!isLoaded) return;
     const inDashboard = segments[0] === '(dashboard)';
-    const inAuthOrOnboarding = segments[0] === 'sign-in' || segments[0] === 'onboarding' || segments.length === 0;
+    const inAuthOrOnboarding = segments[0] === 'sign-in' || segments[0] === 'onboarding' || !segments[0];
     if (isSignedIn && !inDashboard) {
       router.replace('/(dashboard)');
     } else if (!isSignedIn && inDashboard) {
@@ -104,6 +106,25 @@ function RootLayoutNav() {
     });
   }, [isLoaded, router]);
 
+  // OTA: pick up published JS/asset updates on launch (no-op in dev / missing native module).
+  useEffect(() => {
+    if (__DEV__) return;
+    const applyOtaUpdate = async () => {
+      try {
+        const Updates = require('expo-updates') as typeof import('expo-updates');
+        if (!Updates.isEnabled) return;
+        const update = await Updates.checkForUpdateAsync();
+        if (update.isAvailable) {
+          await Updates.fetchUpdateAsync();
+          await Updates.reloadAsync();
+        }
+      } catch (e) {
+        console.log('[OTA] update check failed', e);
+      }
+    };
+    void applyOtaUpdate();
+  }, []);
+
 
   if (!isLoaded) {
     return (
@@ -124,7 +145,7 @@ function GlobalStatusBar() {
     <>
       <ExpoStatusBar style="light" />
       {Platform.OS === 'android' && (
-        <StatusBar barStyle="light-content" backgroundColor="#048256" translucent={false} />
+        <StatusBar barStyle="light-content" />
       )}
       {insets.top > 0 && (
         <View
@@ -157,11 +178,13 @@ export default function RootLayout() {
   });
 
   useEffect(() => {
+    if (isExpoGo) return;
     try {
       SplashScreen.setOptions?.({ duration: 0, fade: false } as any);
     } catch {
       // Ignore splash option errors on unsupported runtime/build combinations.
     }
+    SplashScreen.hideAsync().catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -183,9 +206,17 @@ export default function RootLayout() {
     console.error("Font load error:", fontError);
   }
 
+  useEffect(() => {
+    SystemUI.setBackgroundColorAsync('#048256').catch(() => {});
+  }, []);
+
   if (!fontsLoaded && !fontError) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#ECFDF5' }}>
+      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f6f7f3' }}>
+        <ExpoStatusBar style="light" />
+        {Platform.OS === 'android' && (
+          <StatusBar barStyle="light-content" />
+        )}
         <ActivityIndicator size="large" color="#048256" />
         {!splashDone ? <AnimatedSplash onDone={() => setSplashDone(true)} /> : null}
       </View>
@@ -214,16 +245,14 @@ export default function RootLayout() {
       <SafeAreaProvider>
         <ErrorBoundary>
           <ClerkProvider publishableKey={publishableKey} tokenCache={tokenCache}>
-            <ClerkLoaded>
-              <LanguageProvider>
-                <NotificationProvider>
-                  <CallProvider>
-                    <RootLayoutNav />
-                    {VoiceSearchDialog ? <VoiceSearchDialog /> : null}
-                  </CallProvider>
-                </NotificationProvider>
-              </LanguageProvider>
-            </ClerkLoaded>
+            <LanguageProvider>
+              <NotificationProvider>
+                <CallProvider>
+                  <RootLayoutNav />
+                  {VoiceSearchDialog ? <VoiceSearchDialog /> : null}
+                </CallProvider>
+              </NotificationProvider>
+            </LanguageProvider>
           </ClerkProvider>
         </ErrorBoundary>
         <GlobalStatusBar />

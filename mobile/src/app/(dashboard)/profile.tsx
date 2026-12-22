@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Modal, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
-import { User, Camera, ChevronRight, X, Globe, Check, LogOut, Info, Lock, FileText, RotateCcw, ShieldAlert, Mail, ExternalLink } from 'lucide-react-native';
+import { User, Camera, ChevronRight, X, Globe, Check, LogOut, Info, Lock, FileText, RotateCcw, ShieldAlert, Mail, ExternalLink, Trash2 } from 'lucide-react-native';
 import { Stack, useRouter } from 'expo-router';
 import { fetchWithAuth } from '../../lib/fetchWithAuth';
 import { registerPushNotifications, unregisterPushNotifications } from '../../lib/pushNotifications';
@@ -20,7 +20,7 @@ const COLORS = {
   text: '#030315',
   background: '#F2F1F0',
   white: '#FFFFFF',
-  gray: '#9CA3AF',
+  gray: '#4B5563',
   lightGray: '#E5E7EB',
   danger: '#EF4444',
   dangerLight: '#FEE2E2',
@@ -100,11 +100,13 @@ export default function ProfilePage() {
   const ABOUT_APP_PAGES = [
     { label: 'Privacy Policy', url: 'https://www.aurasutra.org/privacy-policy', icon: Lock },
     { label: 'Terms & Conditions', url: 'https://www.aurasutra.org/terms-and-conditions', icon: FileText },
+    { label: 'Delete Account', url: 'https://www.aurasutra.org/delete-account', icon: Trash2 },
     { label: 'Refunds', url: 'https://www.aurasutra.org/refund-policy', icon: RotateCcw },
     { label: 'Disclaimer', url: 'https://www.aurasutra.org/disclaimer', icon: ShieldAlert },
     { label: 'Contact', url: 'https://www.aurasutra.org/contact', icon: Mail },
   ];
   const [signingOut, setSigningOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   
   const GENDER_OPTIONS = ['Male', 'Female', 'Non-binary', 'Prefer not to say'];
   const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -140,12 +142,67 @@ export default function ProfilePage() {
     if (!isIdentityLoading) fetchProfile();
   }, [uid, isIdentityLoading]);
 
+  const normalizePhone10 = (raw: string) => {
+    const digits = (raw || '').replace(/\D/g, '');
+    if (digits.length === 12 && digits.startsWith('91')) return digits.slice(2);
+    return digits.slice(0, 10);
+  };
+
+  const sanitizeLetters = (raw: string, maxLen = 60) =>
+    raw.replace(/[^a-zA-Z\s.'-]/g, '').slice(0, maxLen);
+
+  const isValidIndianPhone = (raw: string) => {
+    const digits = raw.replace(/\D/g, '');
+    return /^[6-9]\d{9}$/.test(digits) && !/^(\d)\1{9}$/.test(digits);
+  };
+
   const handleSave = async () => {
     if (!agreedTerms) { showAlert('Terms Required', 'You must agree to the Terms of Service to update your record.'); return; }
+
+    const trimmedName = (user.name || '').trim();
+    if (trimmedName.length < 2) {
+      showAlert('Invalid Name', 'Please enter your valid full name (at least 2 characters).');
+      return;
+    }
+
+    const phoneDigits = (user.phone || '').replace(/\D/g, '');
+    if (phoneDigits && !isValidIndianPhone(phoneDigits)) {
+      showAlert('Invalid Phone Number', 'Please enter a valid 10-digit mobile number.');
+      return;
+    }
+
+    if (patient.date_of_birth) {
+      const dob = new Date(patient.date_of_birth);
+      const now = new Date();
+      const minDob = new Date(1900, 0, 1);
+      if (isNaN(dob.getTime()) || dob > now || dob < minDob) {
+        showAlert('Invalid Date of Birth', 'Please select a valid date of birth between 1900 and today.');
+        return;
+      }
+    }
+
+    const pincodeDigits = (patient.postal_code || '').replace(/\D/g, '');
+    if (pincodeDigits && !/^\d{6}$/.test(pincodeDigits)) {
+      showAlert('Invalid Pincode', 'Please enter a valid 6-digit pincode.');
+      return;
+    }
+
+    const emergencyPhoneDigits = (patient.emergency_contact_phone || '').replace(/\D/g, '');
+    if (emergencyPhoneDigits && !isValidIndianPhone(emergencyPhoneDigits)) {
+      showAlert('Invalid Emergency Phone', 'Please enter a valid 10-digit emergency contact number.');
+      return;
+    }
+
     setSaving(true);
     try {
       const internalUid = user?.uid || uid;
-      const response = await fetchWithAuth('/api/patient/profile', token, { method: 'PATCH', body: JSON.stringify({ uid: internalUid, user, patient }) });
+      const sanitizedUser = { ...user, name: trimmedName, phone: phoneDigits };
+      const sanitizedPatient = {
+        ...patient,
+        postal_code: pincodeDigits,
+        emergency_contact_phone: emergencyPhoneDigits,
+      };
+      const response = await fetchWithAuth('/api/patient/profile', token, { method: 'PATCH', body: JSON.stringify({ uid: internalUid, user: sanitizedUser, patient: sanitizedPatient }) });
       const data = await response.json();
       if (data.success) {
         // The patient row is now guaranteed to exist, so retry a token
@@ -175,6 +232,37 @@ export default function ProfilePage() {
     if (Platform.OS === 'web') return void performLogout();
 
     showConfirm('Log Out', 'Are you sure you want to log out of your account?', performLogout, 'Log Out', 'Cancel', true);
+  };
+
+  const performDeleteAccount = async () => {
+    setDeletingAccount(true);
+    try {
+      const response = await fetchWithAuth('/api/patient/account', token, {
+        method: 'DELETE',
+      });
+      const data = await response.json();
+      if (!response.ok || !data?.success) {
+        showAlert('Deletion Failed', data?.error || 'Could not delete your account. Please try again.');
+        setDeletingAccount(false);
+        return;
+      }
+      await signOut();
+      router.replace('/sign-in');
+    } catch {
+      showAlert('Network Error', 'Please check your connection and try again.');
+      setDeletingAccount(false);
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    showConfirm(
+      'Delete Account',
+      'This will permanently delete your login and personal profile. Legally required clinical and payment records are retained in de-identified form. Continue?',
+      performDeleteAccount,
+      'Delete Account',
+      'Cancel',
+      true
+    );
   };
 
   const updateUser = (field: string, value: string) => setUser({ ...user, [field]: value });
@@ -250,7 +338,7 @@ export default function ProfilePage() {
           <View style={styles.cardGroup}>
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Full Name</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={user.name} onChangeText={(v) => updateUser('name', v)} placeholder="John Doe" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={user.name} onChangeText={(v) => updateUser('name', sanitizeLetters(v, 60))} maxLength={60} placeholder="John Doe" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <TouchableOpacity style={styles.row} onPress={() => setShowDatePicker(true)}>
@@ -271,7 +359,7 @@ export default function ProfilePage() {
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Phone</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={user.phone} onChangeText={(v) => updateUser('phone', v)} placeholder="+91 XXXXXXXXXX" placeholderTextColor={COLORS.gray} keyboardType="phone-pad" />
+              <TextInput style={styles.rowInput} value={normalizePhone10(user.phone)} onChangeText={(v) => updateUser('phone', v.replace(/\D/g, '').slice(0, 10))} maxLength={10} placeholder="10-digit mobile number" placeholderTextColor={COLORS.gray} keyboardType="phone-pad" />
             </View>
             <View style={styles.divider} />
             <View style={styles.bioSection}>
@@ -347,17 +435,17 @@ export default function ProfilePage() {
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>City</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={patient.city} onChangeText={(v) => updatePatient('city', v)} placeholder="City" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={patient.city} onChangeText={(v) => updatePatient('city', sanitizeLetters(v, 50))} maxLength={50} placeholder="City" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>State</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={patient.state} onChangeText={(v) => updatePatient('state', v)} placeholder="State" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={patient.state} onChangeText={(v) => updatePatient('state', sanitizeLetters(v, 50))} maxLength={50} placeholder="State" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Pincode</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={patient.postal_code} onChangeText={(v) => updatePatient('postal_code', v)} placeholder="Pincode" placeholderTextColor={COLORS.gray} keyboardType="number-pad" />
+              <TextInput style={styles.rowInput} value={patient.postal_code} onChangeText={(v) => updatePatient('postal_code', v.replace(/\D/g, '').slice(0, 6))} maxLength={6} placeholder="6-digit Pincode" placeholderTextColor={COLORS.gray} keyboardType="number-pad" />
             </View>
           </View>
 
@@ -366,17 +454,17 @@ export default function ProfilePage() {
           <View style={styles.cardGroup}>
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Name</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={patient.emergency_contact_name} onChangeText={(v) => updatePatient('emergency_contact_name', v)} placeholder="Contact Name" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={patient.emergency_contact_name} onChangeText={(v) => updatePatient('emergency_contact_name', sanitizeLetters(v, 60))} maxLength={60} placeholder="Contact Name" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Relationship</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={patient.emergency_contact_relationship} onChangeText={(v) => updatePatient('emergency_contact_relationship', v)} placeholder="e.g. Spouse" placeholderTextColor={COLORS.gray} />
+              <TextInput style={styles.rowInput} value={patient.emergency_contact_relationship} onChangeText={(v) => updatePatient('emergency_contact_relationship', sanitizeLetters(v, 30))} maxLength={30} placeholder="e.g. Spouse" placeholderTextColor={COLORS.gray} />
             </View>
             <View style={styles.divider} />
             <View style={styles.row}>
               <Text style={styles.rowLabel}><TranslatedText>Phone</TranslatedText></Text>
-              <TextInput style={styles.rowInput} value={patient.emergency_contact_phone} onChangeText={(v) => updatePatient('emergency_contact_phone', v)} placeholder="+91 XXXXXXXXXX" placeholderTextColor={COLORS.gray} keyboardType="phone-pad" />
+              <TextInput style={styles.rowInput} value={normalizePhone10(patient.emergency_contact_phone)} onChangeText={(v) => updatePatient('emergency_contact_phone', v.replace(/\D/g, '').slice(0, 10))} maxLength={10} placeholder="10-digit mobile number" placeholderTextColor={COLORS.gray} keyboardType="phone-pad" />
             </View>
           </View>
 
@@ -443,7 +531,7 @@ export default function ProfilePage() {
             <TouchableOpacity 
               style={styles.logoutButton} 
               onPress={handleLogout} 
-              disabled={signingOut}
+              disabled={signingOut || deletingAccount}
               activeOpacity={0.7}
             >
               {signingOut ? (
@@ -452,6 +540,22 @@ export default function ProfilePage() {
                 <View style={styles.logoutContent}>
                   <LogOut size={18} color={COLORS.danger} strokeWidth={2.2} />
                   <Text style={styles.logoutButtonText}><TranslatedText>Log Out</TranslatedText></Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={[styles.logoutButton, { marginTop: 10, borderColor: COLORS.danger }]} 
+              onPress={handleDeleteAccount} 
+              disabled={signingOut || deletingAccount}
+              activeOpacity={0.7}
+            >
+              {deletingAccount ? (
+                <ActivityIndicator size="small" color={COLORS.danger} />
+              ) : (
+                <View style={styles.logoutContent}>
+                  <Trash2 size={18} color={COLORS.danger} strokeWidth={2.2} />
+                  <Text style={styles.logoutButtonText}><TranslatedText>Delete Account</TranslatedText></Text>
                 </View>
               )}
             </TouchableOpacity>
@@ -465,6 +569,7 @@ export default function ProfilePage() {
         visible={showDatePicker}
         title="Date of Birth"
         value={patient.date_of_birth ? new Date(patient.date_of_birth) : new Date()}
+        minimumDate={new Date(1900, 0, 1)}
         maximumDate={new Date()}
         onClose={() => setShowDatePicker(false)}
         onSelect={(selectedDate) => {

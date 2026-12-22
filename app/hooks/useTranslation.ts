@@ -16,47 +16,18 @@ export const useTranslation = (text: string) => {
         return;
       }
 
+      let cancelled = false;
       setIsLoading(true);
       try {
-        const { getStaticTranslation, getCachedTranslation, setCachedTranslation } = await import('../lib/translations');
-        
-        const staticTranslation = getStaticTranslation(text, currentLocale);
-        if (staticTranslation) {
-          setTranslatedText(staticTranslation);
-          setIsLoading(false);
-          return;
+        const { translateWithDedupe } = await import('../lib/translations');
+        const result = await translateWithDedupe(text, currentLocale);
+        if (!cancelled) {
+          setTranslatedText(result || text);
         }
-        
-        const cachedTranslation = getCachedTranslation(text, currentLocale);
-        if (cachedTranslation) {
-          setTranslatedText(cachedTranslation);
-          setIsLoading(false);
-          return;
-        }
-        
-        const response = await fetch('/api/translate', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            text,
-            sourceLocale: 'en',
-            targetLocale: currentLocale,
-            type: 'text',
-          }),
-        });
-
-        const data = await response.json();
-        
-        if (data.success) {
-          setCachedTranslation(text, currentLocale, data.result);
-          setTranslatedText(data.result);
-        } else {
-          setTranslatedText(text);
-        }
-      } catch (error) {
-        setTranslatedText(text);
+      } catch {
+        if (!cancelled) setTranslatedText(text);
       } finally {
-        setIsLoading(false);
+        if (!cancelled) setIsLoading(false);
       }
     };
 

@@ -110,7 +110,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { aid: s
 
                 await tx`
                     INSERT INTO queue_audit_logs (did, aid, actor_uid, actor_role, action, previous_value, new_value)
-                    SELECT
+                    VALUES (
                         ${cancelledRow.did},
                         ${aid},
                         ${identity.data.uid},
@@ -118,7 +118,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { aid: s
                         'token_cancelled',
                         ${JSON.stringify({ token_number: cancelledRow.token_number })}::jsonb,
                         ${JSON.stringify({ queue_status: 'cancelled' })}::jsonb
-                    WHERE EXISTS (SELECT 1 FROM doctors WHERE did = ${cancelledRow.did})
+                    )
                 `;
             }
 

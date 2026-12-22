@@ -55,7 +55,7 @@ export async function POST(request: NextRequest, { params }: { params: { aid: st
     `;
 
     const consultationFee = Number(apt.consultation_fee || 0);
-    const platformFee = tx ? Number(tx.platform_fee_applied || 20) : 20;
+    const platformFee = tx ? Number(tx.platform_fee_applied ?? 0) : 0;
     let refundAmount = tx ? Number(tx.amount) : consultationFee + platformFee;
 
     let refundType = 'full';

@@ -57,7 +57,7 @@ export default function Footer() {
           title: "Contact Info",
           links: [
             { label: "Bhilai, Chhattisgarh, India", href: "/contact" },
-            { label: "+91 97700 75755", href: "tel:+919770075755" },
+            { label: "+91 90396 17893", href: "tel:+919039617893" },
             { label: "+91 75829 85761", href: "tel:+917582985761" },
             {
               label: "support@aurasutra.org",
@@ -90,20 +90,21 @@ export default function Footer() {
       ]}
       copyright={
         <>
-          © {new Date().getFullYear()} AuraSutra · A{" "}
+          © <span suppressHydrationWarning>{new Date().getFullYear()}</span> AuraSutra · A{" "}
           <a
             href="https://www.frequnsync.online/"
             target="_blank"
             rel="noopener noreferrer"
             className="text-white font-semibold hover:underline underline-offset-2"
           >
-            FrequnSync
+            FrequnSync Genz
           </a>{" "}
           Product. All rights reserved.
         </>
       }
       legal={[
         { label: "Privacy", href: "/privacy-policy" },
+        { label: "Delete Account", href: "/delete-account" },
         { label: "Terms", href: "/terms-and-conditions" },
         { label: "Refunds", href: "/refund-policy" },
         { label: "Disclaimer", href: "/disclaimer" },

@@ -1191,49 +1191,99 @@ export function BentoFeatures({
 
         <div className="mt-9 grid grid-cols-1 gap-4 sm:mt-12 md:grid-cols-6 md:gap-6">
           {visibleCards.map((card, i) => (
-            <article
+            <InteractiveBentoCard
               key={card.key}
-              {...enter(i + 1)}
-              className={cn(
-                "group relative flex flex-col overflow-hidden rounded-[1.75rem] border border-sage-200/80 bg-white text-forest-900",
-                "shadow-[0_1px_2px_rgba(10,46,26,.04),0_12px_28px_-18px_rgba(10,46,26,.14)] hover:shadow-[0_1px_2px_rgba(10,46,26,.05),0_22px_44px_-20px_rgba(10,46,26,.22)]",
-                !evenThreeColGrid && card.wide
-                  ? "md:col-span-3"
-                  : "md:col-span-2",
-              )}
-            >
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/[0.4]"
-                style={{
-                  background:
-                    "linear-gradient(180deg, rgba(242,250,245,.45), transparent 34%)",
-                }}
-              />
-              <div
-                className={cn(
-                  "relative w-full overflow-hidden",
-                  card.wide ? "h-[250px]" : "h-[236px]",
-                )}
-              >
-                {card.art}
-              </div>
-              <div className="relative px-7 pb-7 pt-2">
-                <h3
-                  className="text-[17px] font-semibold leading-snug tracking-[-0.01em] text-forest-900"
-                  style={{ fontFamily }}
-                >
-                  {copy[card.key].title}
-                </h3>
-                  <p className="mt-1.5 text-pretty text-[17px] leading-relaxed text-forest-700/80">
-                  {copy[card.key].description}
-                </p>
-              </div>
-            </article>
+              card={card}
+              copy={copy[card.key]}
+              enterProps={enter(i + 1)}
+              evenThreeColGrid={evenThreeColGrid}
+              fontFamily={fontFamily}
+            />
           ))}
         </div>
       </div>
     </section>
+  );
+}
+
+function InteractiveBentoCard({
+  card,
+  copy,
+  enterProps,
+  evenThreeColGrid,
+  fontFamily,
+}: {
+  card: { key: BentoFeatureKey; wide: boolean; art: React.ReactNode };
+  copy: BentoFeatureCopy;
+  enterProps: React.HTMLAttributes<HTMLElement> & {
+    "data-bf-enter": boolean;
+  };
+  evenThreeColGrid: boolean;
+  fontFamily: string;
+}) {
+  const [spot, setSpot] = React.useState<{ x: number; y: number; active: boolean }>({
+    x: 0,
+    y: 0,
+    active: false,
+  });
+
+  const handleMouseMove = (e: React.MouseEvent<HTMLElement>) => {
+    const rect = e.currentTarget.getBoundingClientRect();
+    setSpot({
+      x: e.clientX - rect.left,
+      y: e.clientY - rect.top,
+      active: true,
+    });
+  };
+
+  return (
+    <article
+      {...enterProps}
+      onMouseMove={handleMouseMove}
+      onMouseLeave={() => setSpot((s) => ({ ...s, active: false }))}
+      className={cn(
+        "group relative flex cursor-pointer flex-col overflow-hidden rounded-[1.75rem] border border-sage-200/80 bg-white text-forest-900",
+        "transition-all duration-300 ease-out hover:-translate-y-1.5 hover:border-forest-500/45",
+        "shadow-[0_1px_2px_rgba(10,46,26,.04),0_12px_28px_-18px_rgba(10,46,26,.14)] hover:shadow-[0_4px_12px_rgba(10,46,26,.06),0_26px_48px_-18px_rgba(16,185,129,.26)]",
+        !evenThreeColGrid && card.wide ? "md:col-span-3" : "md:col-span-2",
+      )}
+    >
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-[inherit] ring-1 ring-inset ring-white/[0.4]"
+        style={{
+          background:
+            "linear-gradient(180deg, rgba(242,250,245,.45), transparent 34%)",
+        }}
+      />
+      <span
+        aria-hidden
+        className="pointer-events-none absolute inset-0 rounded-[inherit] transition-opacity duration-300"
+        style={{
+          opacity: spot.active ? 1 : 0,
+          background: `radial-gradient(320px circle at ${spot.x}px ${spot.y}px, rgba(16,185,129,0.12), transparent 70%)`,
+        }}
+      />
+      <div
+        className={cn(
+          "relative w-full overflow-hidden transition-transform duration-500 ease-out group-hover:scale-[1.03]",
+          card.wide ? "h-[250px]" : "h-[236px]",
+        )}
+      >
+        {card.art}
+      </div>
+      <div className="relative px-7 pb-7 pt-2">
+        <h3
+          className="text-[17px] font-semibold leading-snug tracking-[-0.01em] text-forest-900 transition-colors duration-200 group-hover:text-forest-600"
+          style={{ fontFamily }}
+        >
+          {copy.title}
+        </h3>
+        <p className="mt-1.5 text-pretty text-[17px] leading-relaxed text-forest-700/80">
+          {copy.description}
+        </p>
+      </div>
+    </article>
   );
 }
 

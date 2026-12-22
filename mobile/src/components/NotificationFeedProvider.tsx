@@ -7,6 +7,7 @@ import React, {
   useState,
   type ReactNode,
 } from 'react';
+import { AppState } from 'react-native';
 import { API_BASE_URL, fetchWithAuth } from '../lib/fetchWithAuth';
 import { useAuthToken } from '../hooks/stubs';
 
@@ -55,6 +56,7 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
   const [notifications, setNotifications] = useState<FeedNotification[]>([]);
   const [loading, setLoading] = useState(true);
   const lastEventAtRef = useRef<string | null>(null);
+  const lastFetchedAtRef = useRef<number>(0);
   const seenRef = useRef<Set<string>>(new Set());
 
   const unreadCount = notifications.filter((item) => !item.is_read).length;
@@ -70,11 +72,15 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
     setNotifications((previous) => [notification, ...previous].slice(0, 100));
   }, []);
 
-  const refresh = useCallback(async () => {
+  const refresh = useCallback(async (force = false) => {
+    if (!force && Date.now() - lastFetchedAtRef.current < 30_000) {
+      return;
+    }
     try {
       const response = await fetchWithAuth('/api/patient/notifications', getToken);
       const data = await response.json();
       if (data?.success) {
+        lastFetchedAtRef.current = Date.now();
         const list: FeedNotification[] = Array.isArray(data.notifications)
           ? data.notifications
           : [];
@@ -106,7 +112,7 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
         });
       } catch (error) {
         console.warn('[notifications] mark read failed', error);
-        void refresh();
+        void refresh(true);
       }
     },
     [getToken, refresh],
@@ -120,9 +126,10 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
   useEffect(() => {
     let cancelled = false;
     let controller: AbortController | null = null;
+    let isActive = AppState.currentState === 'active';
 
     const openStream = async () => {
-      while (!cancelled) {
+      while (!cancelled && isActive) {
         try {
           const token = await getToken();
           if (!token) {
@@ -152,7 +159,7 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
           const decoder = new TextDecoder();
           let buffer = '';
 
-          while (!cancelled) {
+          while (!cancelled && isActive) {
             const { done, value } = await reader.read();
             if (done) break;
             buffer += decoder.decode(value, { stream: true });
@@ -183,7 +190,7 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
             }
           }
         } catch (error) {
-          if (!cancelled) {
+          if (!cancelled && isActive) {
             console.warn('[notifications] stream disconnected', error);
           }
         } finally {
@@ -191,14 +198,30 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
           controller = null;
         }
 
-        if (!cancelled) await sleep(STREAM_RECONNECT_MS);
+        if (!cancelled && isActive) await sleep(STREAM_RECONNECT_MS);
       }
     };
 
-    void openStream();
+    if (isActive) {
+      void openStream();
+    }
+
+    const subscription = AppState.addEventListener('change', (nextState) => {
+      const nextActive = nextState === 'active';
+      if (nextActive && !isActive) {
+        isActive = true;
+        void openStream();
+      } else if (!nextActive && isActive) {
+        isActive = false;
+        controller?.abort();
+        controller = null;
+      }
+    });
 
     return () => {
       cancelled = true;
+      isActive = false;
+      subscription.remove();
       controller?.abort();
     };
   }, [addNotification, getToken]);

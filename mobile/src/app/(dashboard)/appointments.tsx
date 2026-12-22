@@ -18,7 +18,7 @@ const COLORS = {
   text: '#030315',
   background: '#F2F1F0',
   white: '#FFFFFF',
-  gray: '#9CA3AF',
+  gray: '#4B5563',
   lightGray: '#E5E7EB',
   danger: '#EF4444',
   dangerLight: '#FEE2E2',
@@ -252,13 +252,10 @@ export default function AppointmentsPage() {
     }
   }, [showAlert, token, uid]);
 
-  // Poll for appointment updates and unread chat messages.
+  // Refresh on mount/uid change only (no polling; avoids DB/egress pressure).
   useEffect(() => {
     if (!uid) return;
-    const pollInterval = setInterval(() => {
-      void fetchAppointments(true);
-    }, 15000);
-    return () => clearInterval(pollInterval);
+    queueMicrotask(() => { void fetchAppointments(true); });
   }, [fetchAppointments, uid]);
 
   useFocusEffect(
@@ -337,7 +334,7 @@ export default function AppointmentsPage() {
    * Prefers a `geo:` intent and falls back to the Google Maps web URL, so this
    * works on devices without a geo handler and needs no native module.
    */
-  const openDirections = useCallback(async (location: { latitude?: number; longitude?: number; label?: string; address?: string }) => {
+  const openDirections = useCallback(async (location: { latitude: number; longitude: number; label?: string }) => {
     await openClinicDirections(location, () => {
       showAlert('Maps Unavailable', 'Could not open maps on this device.');
     });
@@ -414,14 +411,6 @@ const isUpcoming = activeTab === 'upcoming';
         </View>
 
         <View style={styles.divider} />
-
-        {queuePaused && apt.mode !== 'offline' && !isCompleted && !isCancelled ? (
-          <View style={styles.queuePausedCard}>
-            <Text style={styles.queuePausedText}>
-              Doctor has paused the queue for today — ETA may change.
-            </Text>
-          </View>
-        ) : null}
 
         {apt.mode === 'offline' && !isCompleted && !isCancelled ? (
           <MobileOfflineTokenCard apt={apt} nowMs={nowMs} />
@@ -734,8 +723,6 @@ const styles = StyleSheet.create({
   pausedBadge: { backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
   pausedBadgeText: { color: '#92400E', fontSize: 10, fontFamily: FONTS.bold },
   pausedBannerText: { color: '#92400E', fontSize: 11, fontFamily: FONTS.medium, marginBottom: 6 },
-  queuePausedCard: { backgroundColor: '#FFFBEB', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 12, borderWidth: 1, borderColor: '#FDE68A' },
-  queuePausedText: { color: '#92400E', fontSize: 11, fontFamily: FONTS.medium },
   tokenPendingText: { color: COLORS.gray, fontSize: 12, fontFamily: FONTS.regular },
   tokenGrid: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#DCFCE7' },
   tokenStatCol: { flex: 1, alignItems: 'flex-start' },

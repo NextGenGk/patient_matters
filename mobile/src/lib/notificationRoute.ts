@@ -35,11 +35,11 @@ export function toMobileNotificationHref(
   }
 
   if (!url) {
-    return '/(dashboard)/notifications' as Href;
+    return '/(dashboard)' as Href;
   }
 
   const trimmed = url.trim();
-  if (!trimmed) return null;
+  if (!trimmed) return '/(dashboard)' as Href;
 
   if (trimmed === '/dashboard' || trimmed === '/dashboard/') {
     return '/(dashboard)' as Href;
@@ -52,6 +52,10 @@ export function toMobileNotificationHref(
   const path = withoutDashboard.startsWith('/')
     ? withoutDashboard
     : `/${withoutDashboard}`;
+
+  if (path === '/notifications' || path.startsWith('/notifications/')) {
+    return '/(dashboard)' as Href;
+  }
 
   return path as Href;
 }

@@ -251,7 +251,7 @@ export default function ForgotPasswordScreen() {
                   activeOpacity={0.7}
                 >
                   <Text style={styles.resendText}>
-                    Didn't receive any code?{' '}
+                    Didn&apos;t receive any code?{' '}
                     <Text style={styles.resendHighlight}>
                       {resending ? 'Sending...' : 'Resend Code'}
                     </Text>
@@ -348,7 +348,7 @@ export default function ForgotPasswordScreen() {
           {/* Footer Brand pinned to bottom */}
           <View style={styles.bottomFooterContainer}>
             <Text style={styles.footerBrandText}>
-              An <Text style={styles.frequnSyncText}>FrequnSync</Text> Product
+              An <Text style={styles.frequnSyncText}>FrequnSync Genz</Text> Product
             </Text>
           </View>
         </KeyboardAvoidingView>

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { ClerkProvider } from '@clerk/nextjs';
 import { ArrowLeft, BellRing, Megaphone, MessageSquare, ShieldCheck } from 'lucide-react';
 import { requireAdminSession } from '@/lib/adminAuth';
 import AdminSignOutButton from './components/AdminSignOutButton';
@@ -11,6 +12,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
     if (!admin.ok) redirect('/unauthorized');
 
     return (
+        <ClerkProvider>
         <div className="min-h-screen bg-[#f6f7f3] text-[#13322b]">
             <div className="mx-auto flex min-h-screen w-full max-w-[1400px]">
                 <aside className="hidden w-72 shrink-0 flex-col border-r border-[#dde7e2] bg-white px-6 py-8 lg:flex">
@@ -87,5 +89,6 @@ export default async function AdminLayout({ children }: { children: React.ReactN
                 </main>
             </div>
         </div>
+        </ClerkProvider>
     );
 }

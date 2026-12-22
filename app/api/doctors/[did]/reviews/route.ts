@@ -2,8 +2,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 60;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 function maskName(full: string | null): string | null {
   if (!full) return null;
@@ -19,6 +20,9 @@ export async function GET(
 ) {
   try {
     const { did } = params;
+    if (!UUID_RE.test(did || '')) {
+      return NextResponse.json({ success: false, error: 'Invalid doctor ID' }, { status: 400 });
+    }
     const { searchParams } = new URL(request.url);
     const limit = Math.min(Math.max(Number(searchParams.get('limit')) || 20, 1), 50);
     const offset = Math.max(Number(searchParams.get('offset')) || 0, 0);
@@ -50,7 +54,10 @@ export async function GET(
       patientName: maskName(x.patient_name),
     }));
 
-    return NextResponse.json({ success: true, items, count, limit, offset });
+    return NextResponse.json(
+      { success: true, items, count, limit, offset },
+      { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
+    );
   } catch (e) {
     return NextResponse.json({ success: false, error: 'Failed to fetch reviews' }, { status: 500 });
   }

@@ -12,7 +12,7 @@ export default function CTABand({
   isAuthenticated: boolean;
 }) {
   return (
-    <section className="py-20 sm:py-24 bg-[#f2faf5] relative overflow-hidden">
+    <section id="download-app" className="py-20 sm:py-24 bg-[#f2faf5] relative overflow-hidden">
       <div className="max-w-[1360px] mx-auto px-6 md:px-12 relative z-10">
         <div className="rounded-[2rem] border border-sage-200/90 bg-white px-6 py-12 sm:px-10 md:px-12 md:py-16 relative overflow-hidden group shadow-[0_1px_2px_rgba(10,46,26,0.04),0_20px_50px_-20px_rgba(16,185,129,0.22)]">
           {/* Hero-matching radial gradient background */}

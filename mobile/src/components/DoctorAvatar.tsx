@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { View, Text, Image, ImageStyle, StyleProp, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, type StyleProp, type ImageStyle as RNImageStyle } from 'react-native';
+import { Image } from 'expo-image';
 
 interface DoctorAvatarProps {
   // Real profile image from database or cloud storage
   uri?: string | null;
   seed?: string | null;
-  style?: StyleProp<ImageStyle>;
+  style?: StyleProp<RNImageStyle>;
 }
 
 function getInitials(seed?: string | null): string {
@@ -20,21 +21,17 @@ function getInitials(seed?: string | null): string {
 }
 
 export function DoctorAvatar({ uri, seed, style }: DoctorAvatarProps) {
-  const [failed, setFailed] = useState(false);
-
-  React.useEffect(() => {
-    setFailed(false);
-  }, [uri]);
-
-  const showFallback = !uri || failed;
+  const [failedUri, setFailedUri] = useState<string | null>(null);
+  const showFallback = !uri || failedUri === uri;
 
   if (!showFallback && uri) {
     return (
       <Image
         source={{ uri }}
-        onError={() => setFailed(true)}
-        style={style}
-        resizeMode="cover"
+        onError={() => setFailedUri(uri)}
+        style={style as any}
+        contentFit="cover"
+        cachePolicy="memory-disk"
         accessibilityLabel="Doctor profile photo"
       />
     );

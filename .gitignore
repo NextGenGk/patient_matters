@@ -21,6 +21,8 @@ public/swe-worker-*.js
 
 # Exclude local scratch, backups, dumps and nested repos
 # Temporary dumps and scratch files
+backups/
+*.dump
 *.sql.bak
 *.bak
 *.sql
@@ -28,6 +30,12 @@ public/swe-worker-*.js
 !migrations/*.sql
 scratch/
 tsconfig.tsbuildinfo
+.env
+.env.*
+!.env.example
+mobile/.env
+mobile/.env.*
+!mobile/.env.example
 
 # Mobile build, cache, and dist exclusions
 metro_*.log
@@ -41,3 +49,6 @@ mobile/.claude/
 mobile/scratch/
 mobile/*.log
 mobile/*.tsbuildinfo
+
+# local db dumps
+backups/

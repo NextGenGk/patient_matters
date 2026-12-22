@@ -43,7 +43,8 @@ function getFee(doctor: any): number {
 
 export default function FindDoctorsPage() {
   const router = useRouter();
-  const scrollViewRef = useRef<ScrollView>(null);
+  const navigation = useNavigation();
+  const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const insets = useSafeAreaInsets();
   const token = useAuthToken();
   const openVoiceSearch = useVoiceSearchStore((state) => state.open);
@@ -151,7 +152,12 @@ export default function FindDoctorsPage() {
         body: JSON.stringify({ symptoms }),
       });
 
-      const data = await response.json();
+      const data = await response.json().catch(() => null);
+      if (!response.ok) {
+        setSearchError(data?.error || data?.message || 'Could not fetch AI doctor matches.');
+        return;
+      }
+
       const list = normalizeDoctorList(data);
 
       if (!list) {
@@ -324,7 +330,7 @@ export default function FindDoctorsPage() {
                 if (listSource === 'ai') setListSource('all');
               }}
               onSubmitEditing={() => {
-                if (searchQuery.trim().length >= MIN_SYMPTOM_LENGTH) {
+                if (searchQuery.trim().length > 0) {
                   runAiSearch(searchQuery);
                 }
               }}

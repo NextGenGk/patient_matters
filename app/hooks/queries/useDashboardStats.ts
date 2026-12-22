@@ -11,7 +11,7 @@ export function useDashboardStats(uid: string | null, token: string | null) {
       if (!data.success) throw new Error(data.error || 'Dashboard fetch failed');
       return data;
     },
-    staleTime: Infinity,
+    staleTime: 30_000,
     // Only run when both uid and token are available
     enabled: !!(uid && uid.length > 0 && token && token.length > 0),
   });

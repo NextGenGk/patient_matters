@@ -1,9 +1,12 @@
 // AURASUTRA-REVIEWS:public_rating_summary
 import { NextRequest, NextResponse } from 'next/server';
 import sql from '@/lib/db';
+import { cacheGetOrSet } from '@/lib/cache';
+import { PatientCacheKeys } from '@/lib/cache/keys';
 
-export const dynamic = 'force-dynamic';
-export const revalidate = 0;
+export const revalidate = 60;
+
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
 export async function GET(
   request: NextRequest,
@@ -11,6 +14,9 @@ export async function GET(
 ) {
   try {
     const { did } = params;
+    if (!UUID_RE.test(did || '')) {
+      return NextResponse.json({ success: false, error: 'Invalid doctor ID' }, { status: 400 });
+    }
     const [agg] = await sql`
       SELECT
         COALESCE(ROUND(AVG(rating)::numeric,2), NULL) AS avg_rating,
@@ -31,12 +37,15 @@ export async function GET(
         distribution[d.rating] = d.count;
       }
     }
-    return NextResponse.json({
-      success: true,
-      avgRating: agg?.avg_rating ?? null,
-      totalReviews: agg?.total_reviews ?? 0,
-      distribution,
-    });
+    return NextResponse.json(
+      {
+        success: true,
+        avgRating: agg?.avg_rating ?? null,
+        totalReviews: agg?.total_reviews ?? 0,
+        distribution,
+      },
+      { headers: { 'Cache-Control': 'public, s-maxage=60, stale-while-revalidate=300' } }
+    );
   } catch (e) {
     return NextResponse.json({ success: false, error: 'Failed to fetch rating summary' }, { status: 500 });
   }

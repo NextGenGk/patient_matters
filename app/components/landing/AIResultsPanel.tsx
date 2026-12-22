@@ -2,7 +2,6 @@
 
 import React, { useRef, useEffect, useState } from "react";
 import { Award, MapPin, Star, X, User } from "lucide-react";
-import { SignInButton } from "@clerk/nextjs";
 import { TranslatedText } from "@/app/components/TranslatedText";
 import { ActionButton } from "@/components/ui/action-button";
 
@@ -48,7 +47,7 @@ export default function AIResultsPanel({
   isAuthenticated,
 }: AIResultsPanelProps) {
   const panelRef = useRef<HTMLDivElement>(null);
-  const [platformFee, setPlatformFee] = useState<number>(20);
+  const [platformFee, setPlatformFee] = useState<number>(0);
   const [reviewDoctor, setReviewDoctor] = useState<DoctorRecommendation | null>(
     null,
   );
@@ -79,7 +78,11 @@ export default function AIResultsPanel({
     }
   };
 
+  const feeFetchedRef = React.useRef(false);
+
   useEffect(() => {
+    if (doctors.length === 0 || feeFetchedRef.current) return;
+    feeFetchedRef.current = true;
     async function fetchPlatformFee() {
       try {
         const response = await fetch("/api/platform-fee");
@@ -92,7 +95,7 @@ export default function AIResultsPanel({
       }
     }
     fetchPlatformFee();
-  }, []);
+  }, [doctors.length]);
 
   useEffect(() => {
     if (isSearching) {
@@ -204,7 +207,7 @@ export default function AIResultsPanel({
                       </span>
                     </div>
 
-                    <h3 className="text-[15px] sm:text-base font-bold text-forest-900 tracking-tight mb-1 leading-tight truncate">
+                    <h3 className="text-xl sm:text-2xl font-bold text-forest-900 tracking-tight mb-1.5 leading-snug">
                       {doctor.name}
                     </h3>
 
@@ -274,17 +277,9 @@ export default function AIResultsPanel({
                     </div>
 
                     <div onClick={(e) => e.stopPropagation()}>
-                      {isAuthenticated ? (
-                        <ActionButton href="/dashboard" size="sm">
-                          <TranslatedText>Book Consultation</TranslatedText>
-                        </ActionButton>
-                      ) : (
-                        <SignInButton mode="redirect">
-                          <ActionButton size="sm">
-                            <TranslatedText>Book Consultation</TranslatedText>
-                          </ActionButton>
-                        </SignInButton>
-                      )}
+                      <ActionButton href="#download-app" size="sm">
+                        <TranslatedText>Book on App</TranslatedText>
+                      </ActionButton>
                     </div>
                   </div>
                 </div>
@@ -396,23 +391,21 @@ export default function AIResultsPanel({
                       <span className="text-base sm:text-lg font-bold text-forest-900 leading-none [font-variant-numeric:tabular-nums]">
                         ₹{Number(reviewDoctor.fee + platformFee).toFixed(2)}
                       </span>
-                      <span className="text-[10px] font-medium text-forest-700/70">
-                        Includes platform fee
-                      </span>
+                      {platformFee > 0 && (
+                        <span className="text-[10px] font-medium text-forest-700/70">
+                          Includes platform fee
+                        </span>
+                      )}
                     </div>
                   </div>
 
-                  {isAuthenticated ? (
-                    <ActionButton href="/dashboard" size="sm">
-                      <TranslatedText>Book Consultation</TranslatedText>
-                    </ActionButton>
-                  ) : (
-                    <SignInButton mode="redirect">
-                      <ActionButton size="sm">
-                        <TranslatedText>Book Consultation</TranslatedText>
-                      </ActionButton>
-                    </SignInButton>
-                  )}
+                  <ActionButton
+                    href="#download-app"
+                    size="sm"
+                    onClick={() => setReviewDoctor(null)}
+                  >
+                    <TranslatedText>Book on App</TranslatedText>
+                  </ActionButton>
                 </div>
               </div>
 

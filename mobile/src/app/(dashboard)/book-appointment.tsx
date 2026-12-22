@@ -1,8 +1,8 @@
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, Platform } from 'react-native';
-import { SafeAreaView } from 'react-native-safe-area-context';
+import { View, Text, StyleSheet, ScrollView, TouchableOpacity, TextInput, ActivityIndicator, Alert, Modal, Platform, StatusBar } from 'react-native';
+import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useRouter, useLocalSearchParams } from 'expo-router';
-import { ArrowLeft, Calendar, Star, Plus, Video, MapPin, CreditCard, CheckCircle2, Clock, AlertCircle } from 'lucide-react-native';
+import { ArrowLeft, Calendar, Star, Plus, Video, MapPin, CreditCard, CheckCircle2, Clock, AlertCircle, Banknote } from 'lucide-react-native';
 import { AppDatePickerModal } from '../../components/AppDatePickerModal';
 import { AppTimePickerModal } from '../../components/AppTimePickerModal';
 import { useAuthToken, usePatientIdentity } from '../../hooks/stubs';
@@ -18,7 +18,7 @@ const COLORS = {
   text: '#030315',        // Dark Navy/Black
   background: '#F2F1F0',  // Light Gray/Off-white
   white: '#FFFFFF',
-  gray: '#9CA3AF',
+  gray: '#4B5563',
   lightGray: '#E5E7EB',
 };
 
@@ -29,8 +29,16 @@ const FONTS = {
   bold: 'DMSans_700Bold',
 };
 
+const PAYMENT_ICONS = {
+  razorpay: require('../../../assets/images/payments/razorpay.png'),
+  phonepe: require('../../../assets/images/payments/phonepe.png'),
+  paytm: require('../../../assets/images/payments/paytm.png'),
+  bhim: require('../../../assets/images/payments/bhim.png'),
+};
+
 export default function BookAppointmentPage() {
   const router = useRouter();
+  const insets = useSafeAreaInsets();
   const { did } = useLocalSearchParams();
   const token = useAuthToken();
   const { data: identity } = usePatientIdentity(token);
@@ -42,6 +50,7 @@ export default function BookAppointmentPage() {
   const [symptomsText, setSymptomsText] = useState('');
   
   const [mode, setMode] = useState<'online' | 'clinic'>('online');
+  const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash'>('online');
   const [complaint, setComplaint] = useState('');
   const [promoCode, setPromoCode] = useState('');
   const [agreeTerms, setAgreeTerms] = useState(false);
@@ -76,14 +85,19 @@ export default function BookAppointmentPage() {
 if (did) {
       const fetchDoctor = async () => {
         try {
-          const res = await fetchWithAuth('/api/doctors/find-all', token);
-          const data = await res.json();
-          let list: any[] = [];
-          if (Array.isArray(data)) list = data;
-          else if (data.doctors && Array.isArray(data.doctors)) list = data.doctors;
-          else if (data.data && Array.isArray(data.data)) list = data.data;
+          const directRes = await fetchWithAuth(`/api/doctors/${encodeURIComponent(String(did))}`, token);
+          const directData = directRes.ok ? await directRes.json().catch(() => null) : null;
+          let found = directData?.doctor || null;
 
-          const found = cleanDoctorList(list).find((d: any) => d.did === did || d.id === did);
+          if (!found) {
+            const res = await fetchWithAuth('/api/doctors/find-all', token);
+            const data = await res.json();
+            let list: any[] = [];
+            if (Array.isArray(data)) list = data;
+            else if (data.doctors && Array.isArray(data.doctors)) list = data.doctors;
+            else if (data.data && Array.isArray(data.data)) list = data.data;
+            found = cleanDoctorList(list).find((d: any) => d.did === did || d.id === did) || null;
+          }
           // AURASUTRA-REVIEWS:real_rating_book_appointment
           // `rating` used to be `found?.avg_rating || '5.0'`, so an unrated doctor
           // displayed a perfect 5.0 on the booking screen. Keep the aggregate null
@@ -134,7 +148,7 @@ if (did) {
       fetchDoctor();
       fetchPlatformFee();
     } else {
-      setLoadingDoctor(false);
+      queueMicrotask(() => setLoadingDoctor(false));
     }
   }, [did, token]);
 
@@ -151,8 +165,7 @@ if (did) {
   // Pending order kept while the Razorpay WebView checkout is open.
   const [pendingOrder, setPendingOrder] = useState<any>(null);
 
-  const buildRazorpayHtml = (order: any) => {
-    const key = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_T1oxnYBnlYBotP';
+  const buildRazorpayHtml = (order: any, key: string) => {
     const options = {
       description: 'Doctor Consultation',
       currency: 'INR',
@@ -240,12 +253,8 @@ if (did) {
         console.warn('Failed to record transaction after appointment creation:', txnErr);
       }
 
-      showAlert(
-        'Booking Confirmed!',
-        'Your appointment has been successfully scheduled.',
-        [{ text: 'View Appointments', onPress: () => router.replace('/appointments') }],
-        'success'
-      );
+      showToast('Booking confirmed! Your appointment has been scheduled.', 'success');
+      router.replace('/appointments');
     } catch (e: any) {
       console.error('Finalize booking exception:', e);
       showAlert('Booking Error', e?.message || 'An error occurred while finalizing your appointment booking.');
@@ -283,6 +292,35 @@ if (did) {
     setLoading(true);
 
     try {
+      // Pay at Clinic (offline-only): skip Razorpay and create the offline appointment directly
+      if (mode === 'clinic' && paymentMethod === 'cash') {
+        const scheduledDateStr = formatLocalDate(date);
+        const doctorDid = doctor?.did || did;
+        const apptRes = await fetchWithAuth('/api/appointments/create', token, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            did: doctorDid,
+            scheduled_date: scheduledDateStr,
+            scheduled_time: selectedTime,
+            mode: 'offline',
+            chief_complaint: complaint.trim() || 'General consultation',
+            symptoms: symptomsText.split(',').map(s => s.trim()).filter(Boolean),
+            payment_method: 'cash',
+            payment_status: 'pay_at_clinic',
+            status: 'scheduled',
+          }),
+        });
+        const apptData = await apptRes.json().catch(() => ({}));
+        if (!apptRes.ok || !apptData.appointment) {
+          showAlert('Booking Error', apptData.error || 'Failed to request offline appointment.');
+          return;
+        }
+        showToast('Appointment requested! Your OPD token will be issued when the doctor accepts.', 'success');
+        router.replace('/appointments');
+        return;
+      }
+
       // 1. Create Order
       const orderPayload = {
         did: doctor?.did || did,
@@ -303,12 +341,19 @@ if (did) {
         return;
       }
 
+      const razorpayKey = (process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID || '').trim();
+      if (!razorpayKey) {
+        showAlert('Payment Unavailable', 'Payment gateway is not configured for this build.');
+        setLoading(false);
+        return;
+      }
+
       // 2. Open Razorpay web checkout (react-native-webview, Expo SDK 57
       // compatible) instead of the unmaintained react-native-razorpay native
       // module which breaks EAS Gradle builds (compileSdk 28 default, no
       // namespace, old checkout SDK).
       setPendingOrder(orderData);
-      setPaymentHtml(buildRazorpayHtml(orderData.order));
+      setPaymentHtml(buildRazorpayHtml(orderData.order, razorpayKey));
       setShowPaymentModal(true);
       setLoading(false);
       return;
@@ -340,7 +385,10 @@ if (did) {
         <View style={styles.modeContainer}>
           <TouchableOpacity 
             style={[styles.modeBox, mode === 'online' && styles.modeBoxSelected]} 
-            onPress={() => setMode('online')}>
+            onPress={() => {
+              setMode('online');
+              setPaymentMethod('online');
+            }}>
             <Video size={20} color={mode === 'online' ? COLORS.text : COLORS.gray} style={styles.modeIcon} />
             <View>
               <Text style={[styles.modeTitle, mode === 'online' && styles.modeTitleSelected]}>Online</Text>
@@ -353,7 +401,7 @@ if (did) {
             <MapPin size={20} color={mode === 'clinic' ? COLORS.text : COLORS.gray} style={styles.modeIcon} />
             <View>
               <Text style={[styles.modeTitle, mode === 'clinic' && styles.modeTitleSelected]}>In-Clinic</Text>
-              <Text style={styles.modeSubtitle}>Visit doctor's clinic</Text>
+              <Text style={styles.modeSubtitle}>Visit doctor&apos;s clinic</Text>
             </View>
           </TouchableOpacity>
         </View>
@@ -448,37 +496,99 @@ if (did) {
           })}
         </View>
 
+        {/* Payment Option (Offline only) */}
+        {mode === 'clinic' && (
+          <>
+            <Text style={styles.sectionTitle}>Payment Option</Text>
+            <View style={[styles.modeContainer, { marginBottom: 12 }]}>
+              <TouchableOpacity
+                style={[styles.modeBox, styles.paymentOptionBox, paymentMethod === 'cash' && styles.modeBoxSelected]}
+                onPress={() => setPaymentMethod('cash')}
+              >
+                <View style={styles.paymentOptionTop}>
+                  <Banknote size={20} color={paymentMethod === 'cash' ? COLORS.primary : COLORS.gray} style={{ marginRight: 8 }} />
+                  <Text style={[styles.modeTitle, paymentMethod === 'cash' && styles.modeTitleSelected]}>Pay at Clinic</Text>
+                </View>
+                <Text style={styles.modeSubtitle}>Cash / UPI at desk</Text>
+                <View style={styles.upiStrip}>
+                  <Image source={PAYMENT_ICONS.phonepe} style={styles.upiLogo} resizeMode="contain" />
+                  <Image source={PAYMENT_ICONS.paytm} style={styles.upiLogo} resizeMode="contain" />
+                  <Image source={PAYMENT_ICONS.bhim} style={styles.upiLogo} resizeMode="contain" />
+                </View>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.modeBox, styles.paymentOptionBox, paymentMethod === 'online' && styles.modeBoxSelected]}
+                onPress={() => setPaymentMethod('online')}
+              >
+                <View style={styles.paymentOptionTop}>
+                  <CreditCard size={20} color={paymentMethod === 'online' ? COLORS.primary : COLORS.gray} style={{ marginRight: 8 }} />
+                  <Text style={[styles.modeTitle, paymentMethod === 'online' && styles.modeTitleSelected]}>Pay Online</Text>
+                </View>
+                <Text style={styles.modeSubtitle}>UPI, Cards &amp; more</Text>
+                <View style={styles.upiStrip}>
+                  <Image source={PAYMENT_ICONS.phonepe} style={styles.upiLogo} resizeMode="contain" />
+                  <Image source={PAYMENT_ICONS.paytm} style={styles.upiLogo} resizeMode="contain" />
+                  <Image source={PAYMENT_ICONS.bhim} style={styles.upiLogo} resizeMode="contain" />
+                </View>
+              </TouchableOpacity>
+            </View>
+          </>
+        )}
+
         {/* Payment Summary */}
         <View style={styles.paymentSummary}>
-          <View style={styles.paymentHeader}>
-            <CreditCard size={20} color={COLORS.text} style={{ marginRight: 8 }} />
-            <Text style={styles.paymentTitle}>Payment Summary</Text>
+          <View style={[styles.paymentHeader, { justifyContent: 'space-between' }]}>
+            <View style={{ flexDirection: 'row', alignItems: 'center' }}>
+              {mode === 'clinic' && paymentMethod === 'cash' ? (
+                <Banknote size={20} color={COLORS.primary} style={{ marginRight: 8 }} />
+              ) : (
+                <CreditCard size={20} color={COLORS.text} style={{ marginRight: 8 }} />
+              )}
+              <Text style={styles.paymentTitle}>Payment Summary</Text>
+            </View>
+            {!(mode === 'clinic' && paymentMethod === 'cash') && (
+              <Image source={PAYMENT_ICONS.razorpay} style={styles.rzpSummaryLogo} resizeMode="contain" />
+            )}
           </View>
           
-          <Text style={styles.promoLabel}>PROMO CODE</Text>
-          <TextInput
-            style={styles.promoInput}
-            placeholder="ENTER PROMO CODE"
-            placeholderTextColor={COLORS.gray}
-            value={promoCode}
-            onChangeText={setPromoCode}
-          />
+          {!(mode === 'clinic' && paymentMethod === 'cash') && (
+            <>
+              <Text style={styles.promoLabel}>PROMO CODE</Text>
+              <TextInput
+                style={styles.promoInput}
+                placeholder="ENTER PROMO CODE"
+                placeholderTextColor={COLORS.gray}
+                value={promoCode}
+                onChangeText={setPromoCode}
+              />
+            </>
+          )}
           
           <View style={styles.paymentRow}>
             <Text style={styles.paymentRowLabel}>Consultation Fee</Text>
             <Text style={styles.paymentRowValue}>{'\u20B9'}{doctor?.fee || '0.00'}</Text>
           </View>
 
-          <View style={[styles.paymentRow, { marginTop: 12 }]}>
-            <Text style={styles.paymentRowLabel}>Platform Fee</Text>
-            <Text style={styles.paymentRowValue}>{'\u20B9'}{platformFee.toFixed(2)}</Text>
-          </View>
+          {!(mode === 'clinic' && paymentMethod === 'cash') && (
+            <View style={[styles.paymentRow, { marginTop: 12 }]}>
+              <Text style={styles.paymentRowLabel}>Platform Fee</Text>
+              <Text style={styles.paymentRowValue}>{'\u20B9'}{platformFee.toFixed(2)}</Text>
+            </View>
+          )}
           
           <View style={styles.divider} />
           
           <View style={styles.paymentRow}>
-            <Text style={styles.paymentTotalLabel}>Total Amount</Text>
-            <Text style={styles.paymentTotalValue}>{'\u20B9'}{((parseFloat(doctor?.fee || '0')) + platformFee).toFixed(2)}</Text>
+            <Text style={styles.paymentTotalLabel}>
+              {mode === 'clinic' && paymentMethod === 'cash' ? 'Pay at Clinic' : 'Total Amount'}
+            </Text>
+            <Text style={styles.paymentTotalValue}>
+              {'\u20B9'}{(
+                parseFloat(doctor?.fee || '0') +
+                (mode === 'clinic' && paymentMethod === 'cash' ? 0 : platformFee)
+              ).toFixed(2)}
+            </Text>
           </View>
         </View>
 
@@ -490,13 +600,24 @@ if (did) {
           </Text>
         </View>
 
-        {/* Terms of Service */}
+        {/* Intermediary Safe-Harbor Banner */}
+        <View style={styles.warningBox}>
+          <Text style={styles.warningText}>
+            <Text style={{ fontFamily: FONTS.bold }}>Platform Intermediary Notice (Sec. 79 IT Act, 2000): </Text>
+            AuraSutra only facilitates technology access between you and independent Registered Medical Practitioners (RMPs). All diagnoses, prescriptions, and clinical outcomes are strictly between the doctor and patient.
+          </Text>
+        </View>
+
+        {/* Mandatory DPDP & Intermediary Consent */}
         <TouchableOpacity style={styles.termsContainer} onPress={() => setAgreeTerms(!agreeTerms)}>
           <View style={[styles.checkbox, agreeTerms && styles.checkboxSelected]}>
             {agreeTerms && <View style={styles.checkboxInner} />}
           </View>
           <Text style={styles.termsText}>
-            I agree to the <Text style={styles.termsLink}>Terms of Service</Text>, <Text style={styles.termsLink}>Refund Policy</Text>, and <Text style={styles.termsLink}>Telemedicine Consent</Text>.
+            I consent under the DPDP Act, 2023 to process my health data for this consultation, accept essential session storage/cookies, and agree to the{' '}
+            <Text style={styles.termsLink}>Terms of Service</Text>,{' '}
+            <Text style={styles.termsLink}>Privacy Policy</Text>, and{' '}
+            <Text style={styles.termsLink}>Telemedicine & Intermediary Notice</Text>.
           </Text>
         </TouchableOpacity>
 
@@ -528,7 +649,11 @@ if (did) {
             <ActivityIndicator size="small" color="#FFFFFF" />
           ) : (
             <>
-              <Text style={styles.bookButtonText}>Confirm Booking & Pay</Text>
+              <Text style={styles.bookButtonText}>
+                {mode === 'clinic' && paymentMethod === 'cash'
+                  ? 'Request Token (Pay at Clinic)'
+                  : 'Confirm Booking & Pay'}
+              </Text>
               <CheckCircle2 size={20} color="#FFFFFF" style={{ marginLeft: 8 }} />
             </>
           )}
@@ -536,8 +661,19 @@ if (did) {
       </View>
 
       {/* Razorpay web checkout */}
-      <Modal visible={showPaymentModal} animationType="slide" onRequestClose={() => setShowPaymentModal(false)}>
-        <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.white }} edges={['top', 'bottom']}>
+      <Modal
+        visible={showPaymentModal}
+        animationType="slide"
+        statusBarTranslucent={false}
+        onRequestClose={() => setShowPaymentModal(false)}
+      >
+        <SafeAreaView style={{ flex: 1, backgroundColor: COLORS.white }} edges={['bottom', 'left', 'right']}>
+          {Platform.OS === 'android' && (
+            <StatusBar barStyle="light-content" />
+          )}
+          {insets.top > 0 && (
+            <View style={{ height: insets.top, backgroundColor: COLORS.primary }} />
+          )}
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 16 }}>
             <Text style={{ fontSize: 16, fontFamily: FONTS.bold, color: COLORS.text }}>Complete Payment</Text>
             <TouchableOpacity onPress={() => { setShowPaymentModal(false); setPendingOrder(null); }}>
@@ -614,6 +750,12 @@ const styles = StyleSheet.create({
   modeTitle: { fontSize: 14, fontFamily: FONTS.semiBold, color: COLORS.gray, marginBottom: 2 },
   modeTitleSelected: { color: COLORS.text },
   modeSubtitle: { fontSize: 11, fontFamily: FONTS.regular, color: COLORS.gray },
+  paymentOptionBox: { flexDirection: 'column', alignItems: 'flex-start', paddingVertical: 14, paddingHorizontal: 14 },
+  paymentOptionTop: { flexDirection: 'row', alignItems: 'center', marginBottom: 4, minHeight: 22 },
+  rzpLogo: { width: 78, height: 16 },
+  rzpSummaryLogo: { width: 78, height: 16 },
+  upiStrip: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 8 },
+  upiLogo: { width: 38, height: 16 },
   
   paymentSummary: { backgroundColor: COLORS.background, borderRadius: 12, padding: 20, marginTop: 16, marginBottom: 24 },
   paymentHeader: { flexDirection: 'row', alignItems: 'center', marginBottom: 20 },

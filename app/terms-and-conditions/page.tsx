@@ -58,7 +58,7 @@ export default function TermsPage() {
             <div className="space-y-4 mb-8 text-sm sm:text-base leading-relaxed text-forest-800/85 max-w-4xl">
               <p>
                 These Terms and Conditions, along with privacy policy or other terms (&quot;Terms&quot;) constitute a binding
-                agreement by and between <strong className="text-forest-900">ABEER KAPOOR</strong> (&quot;Website Owner&quot; or &quot;we&quot; or &quot;us&quot; or &quot;our&quot;) and you
+                agreement by and between <strong className="text-forest-900">AuraSutra</strong> (&quot;Platform&quot;, &quot;Website Owner&quot;, &quot;we&quot;, &quot;us&quot;, or &quot;our&quot;) and you
                 (&quot;you&quot; or &quot;your&quot;) and relate to your use of our website, goods (as applicable) or services (as applicable) (collectively, &quot;Services&quot;).
               </p>
               <p>
@@ -99,8 +99,8 @@ export default function TermsPage() {
                 </h2>
               </div>
               <p className="text-sm sm:text-[15px] leading-relaxed text-forest-800/85">
-                In compliance with the Telemedicine Practice Guidelines 2020 and the Information Technology Act, 2000, any grievances or complaints regarding the platform may be addressed to the Grievance Officer:{' '}
-                <strong className="text-forest-900">Abeer Kapoor</strong>, Email:{' '}
+                In compliance with the Telemedicine Practice Guidelines 2020, the Information Technology Act, 2000, and the DPDP Act, 2023, any grievances or complaints regarding the platform may be addressed to the{' '}
+                <strong className="text-forest-900">Grievance Officer (Jurisdiction: Chhattisgarh, India)</strong>, Email:{' '}
                 <a
                   href="mailto:grievance@aurasutra.org"
                   className="font-semibold text-forest-700 underline underline-offset-2 hover:text-forest-900"

@@ -1,9 +1,8 @@
 'use client';
 
 import React, { useState } from 'react';
+import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { SignInButton, useAuth } from '@clerk/nextjs';
-import { useRouter } from 'next/navigation';
 import { TranslatedText } from '@/app/components/TranslatedText';
 import { STATS } from '@/app/components/landing/constants';
 import GradientBackground from '@/components/ui/gradient-backgrounds';
@@ -63,19 +62,12 @@ export default function HeroSection({
   handleVoiceToggle,
   handleAISearch,
 }: HeroSectionProps) {
-  const { isSignedIn } = useAuth();
-  const router = useRouter();
   const [localQuery, setLocalQuery] = useState('');
   const [localLocation, setLocalLocation] = useState('');
   const query = setSymptoms ? symptoms : localQuery;
   const setQuery = setSymptoms ?? setLocalQuery;
   const activeLocation = setLocation ? location : localLocation;
   const updateLocation = setLocation ?? setLocalLocation;
-
-  const handleBookClick = () => {
-    if (isSignedIn) router.push('/dashboard/find-doctors');
-    else document.getElementById('doctors')?.scrollIntoView({ behavior: 'smooth' });
-  };
 
   const submitSearch = (e?: React.FormEvent, overrideLocation?: string) => {
     e?.preventDefault();
@@ -86,15 +78,12 @@ export default function HeroSection({
       handleAISearch(trimmed, loc);
       return;
     }
-    const params = new URLSearchParams();
-    if (trimmed) params.set('q', trimmed);
-    if (loc) params.set('location', loc);
-    router.push(`/dashboard/find-doctors?${params.toString()}`);
+    document.getElementById('download-app')?.scrollIntoView({ behavior: 'smooth' });
   };
 
   return (
     <>
-      <section className="relative w-full overflow-hidden min-h-[calc(100svh-56px)] md:min-h-[calc(100svh-64px)] flex items-center justify-center py-8 md:py-10 bg-white bg-[linear-gradient(to_bottom,#ffffff_70%,#f2faf5)]">
+      <section className="relative w-full overflow-hidden min-h-[calc(100svh-56px)] md:min-h-[calc(100svh-64px)] flex items-center justify-center pt-12 pb-8 sm:py-8 md:py-10 bg-white bg-[linear-gradient(to_bottom,#ffffff_70%,#f2faf5)]">
         <GradientBackground />
         <div className="pointer-events-none absolute inset-0 z-0">
           {FALLING_LEAVES.map((leaf, i) => (
@@ -121,22 +110,22 @@ export default function HeroSection({
           <div className="absolute inset-x-0 bottom-0 h-16 bg-gradient-to-t from-[#f2faf5] via-white/30 to-transparent" />
         </div>
 
-        <div className="relative z-10 w-full max-w-[880px] mx-auto px-6 md:px-12 flex flex-col items-center text-center">
+        <div className="relative z-10 w-full max-w-[880px] mx-auto px-4 sm:px-6 md:px-12 flex flex-col items-center text-center">
           <motion.div
             initial={{ opacity: 0, y: 16 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.45 }}
             className="w-full flex flex-col items-center text-center"
           >
-            <div className="inline-flex items-center px-3.5 py-1 rounded-full border border-sage-200 bg-white/75 backdrop-blur-sm text-[11px] font-semibold uppercase tracking-wider text-forest-700 mb-4">
+            <div className="inline-flex items-center px-3 sm:px-3.5 py-1 rounded-full border border-sage-200 bg-white/75 backdrop-blur-sm text-[10px] sm:text-[11px] font-semibold uppercase tracking-wider text-forest-700 mb-3 sm:mb-4">
               <TranslatedText>SMART HEALTHCARE, FOR FUTURE</TranslatedText>
             </div>
 
             <div
               role="heading"
               aria-level={1}
-              className="font-bold text-forest-900 tracking-[-0.03em] mb-3.5 w-full"
-              style={{ fontFamily: 'var(--font-body)', fontSize: 'clamp(2.2rem, 5.1vw, 5rem)', lineHeight: 1.06 }}
+              className="font-bold text-forest-900 tracking-[-0.03em] mb-2.5 sm:mb-3.5 w-full"
+              style={{ fontFamily: 'var(--font-body)', fontSize: 'clamp(2rem, 5.1vw, 5rem)', lineHeight: 1.06 }}
             >
               <span className="block whitespace-normal lg:whitespace-nowrap">
                 <TranslatedText>Every Care</TranslatedText>{' '}
@@ -144,8 +133,8 @@ export default function HeroSection({
               </span>
             </div>
 
-            <div className="text-[17px] text-forest-700/80 max-w-[480px] leading-relaxed font-normal mb-6">
-              <TranslatedText>Advanced technology and compassionate care come together to deliver a healthier, happier you.</TranslatedText>
+            <div className="text-[15px] sm:text-[17px] text-forest-700/80 max-w-[520px] leading-relaxed font-normal mb-5 sm:mb-6">
+              <TranslatedText>Find and book verified doctors in Bhilai, Durg, and across India with AI symptom matching and compassionate care.</TranslatedText>
             </div>
 
             <div className="w-full max-w-[680px] mt-1">
@@ -171,17 +160,17 @@ export default function HeroSection({
                 hint=""
               />
 
-              <div className="mt-4 mx-auto max-w-[540px] grid grid-cols-2 sm:grid-cols-4 gap-2">
+              <div className="mt-4 mx-auto max-w-[540px] grid grid-cols-2 sm:grid-cols-4 gap-3 sm:gap-4">
                 {STATS.map((stat) => (
                   <div
                     key={stat.label}
-                    className="rounded-xl border border-sage-200/80 bg-white/80 px-2.5 py-2 text-center backdrop-blur-sm shadow-[0_2px_8px_-6px_rgba(10,46,26,0.12)]"
+                    className="px-2 py-1 text-center"
                   >
                     <div className="text-base sm:text-lg font-bold tracking-tight text-forest-900 [font-variant-numeric:tabular-nums]">
                       {stat.value % 1 !== 0 ? stat.value.toFixed(1) : stat.value.toLocaleString()}
                       <span className="ml-0.5 text-forest-500">{stat.suffix}</span>
                     </div>
-                    <p className="mt-0.5 text-[10px] font-semibold text-forest-700/80 leading-tight">
+                    <p className="mt-0.5 text-xs font-semibold text-forest-700/80 leading-tight">
                       <TranslatedText>{stat.label}</TranslatedText>
                     </p>
                   </div>
@@ -189,13 +178,13 @@ export default function HeroSection({
               </div>
             </div>
 
-            <div className="mt-5 flex items-center justify-center gap-3">
-              <div className="flex -space-x-2">
+            <div className="mt-8 sm:mt-10 flex flex-col sm:flex-row items-center justify-center gap-2 sm:gap-3">
+              <div className="flex -space-x-2 shrink-0">
                 {TRUST_AVATARS.map((src, i) => (
-                  <img key={i} src={src} alt="" className="w-9 h-9 rounded-full object-cover border-2 border-white ring-1 ring-sage-100 bg-sage-100" />
+                  <Image key={i} src={src} alt="" width={36} height={36} className="w-9 h-9 rounded-full object-cover border-2 border-white ring-1 ring-sage-100 bg-sage-100" />
                 ))}
               </div>
-              <p className="text-[17px] text-forest-700/70 leading-snug">
+              <p className="text-sm sm:text-[17px] text-forest-700/70 leading-snug text-center sm:text-left">
                 <TranslatedText>Trusted by</TranslatedText>{' '}
                 <span className="font-semibold text-forest-800">2,000+</span>{' '}
                 <TranslatedText>patients for better care.</TranslatedText>

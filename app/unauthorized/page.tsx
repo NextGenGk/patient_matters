@@ -1,12 +1,13 @@
 'use client';
 
 import { AlertCircle, ArrowLeft, LogOut } from 'lucide-react';
-import { SignOutButton } from '@clerk/nextjs';
+import { ClerkProvider, SignOutButton } from '@clerk/nextjs';
 import Link from 'next/link';
 import { TranslatedText } from '@/app/components/TranslatedText';
 
 export default function UnauthorizedAccess() {
   return (
+    <ClerkProvider>
     <div className="min-h-screen flex items-center justify-center bg-gradient-to-br from-red-50 via-orange-50 to-yellow-50">
       <div className="max-w-md w-full mx-4">
         <div className="bg-white rounded-3xl shadow-2xl p-8 border border-red-100">
@@ -52,7 +53,7 @@ export default function UnauthorizedAccess() {
             </SignOutButton>
 
             <a
-              href="http://localhost:3001/dashboard"
+              href="https://doctor.aurasutra.org"
               className="w-full py-3 px-6 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-2xl font-bold hover:shadow-lg smooth-transition flex items-center justify-center space-x-2"
             >
               <span><TranslatedText>Go to Doctor Portal</TranslatedText></span>
@@ -74,5 +75,6 @@ export default function UnauthorizedAccess() {
         </div>
       </div>
     </div>
+    </ClerkProvider>
   );
 }

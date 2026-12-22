@@ -149,19 +149,13 @@ export function formatAppointmentDateTime(apt: any): string {
 }
 
 export async function openClinicDirections(
-  location: { latitude?: number; longitude?: number; label?: string; address?: string },
+  location: { latitude: number; longitude: number; label?: string },
   onError?: () => void,
 ): Promise<void> {
-  const { latitude, longitude, label, address } = location;
-  const hasCoords = typeof latitude === 'number' && typeof longitude === 'number';
-  const coords = hasCoords ? `${latitude},${longitude}` : '';
-  const encodedQuery = encodeURIComponent(address || label || '');
-  const geoUrl = hasCoords
-    ? `geo:${coords}?q=${coords}${label ? `(${encodeURIComponent(label)})` : ''}`
-    : `geo:0,0?q=${encodedQuery}`;
-  const webUrl = hasCoords
-    ? `https://www.google.com/maps/dir/?api=1&destination=${coords}`
-    : `https://www.google.com/maps/dir/?api=1&destination=${encodedQuery}`;
+  const { latitude, longitude, label } = location;
+  const coords = `${latitude},${longitude}`;
+  const geoUrl = `geo:${coords}?q=${coords}${label ? `(${encodeURIComponent(label)})` : ''}`;
+  const webUrl = `https://www.google.com/maps/dir/?api=1&destination=${coords}`;
 
   try {
     const canOpen = await Linking.canOpenURL(geoUrl);

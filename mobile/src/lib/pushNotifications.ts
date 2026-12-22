@@ -94,6 +94,9 @@ async function registerExpoToken(
   if (!notifications || !Device.isDevice) return;
   if (Platform.OS === 'android' && isExpoGo) return;
 
+  // Expo Go on Android cannot issue remote push tokens (removed in SDK 53).
+  if (Platform.OS === 'android' && isExpoGo) return;
+
   const granted = await ensureNotificationPermission();
   if (!granted) return;
 

@@ -82,10 +82,10 @@ export default function ContactPage() {
                 <div className="space-y-2">
                   <div>
                     <a
-                      href="tel:+919770075755"
+                      href="tel:+919039617893"
                       className="text-base sm:text-lg font-bold text-forest-900 hover:text-forest-600 transition-colors [font-variant-numeric:tabular-nums]"
                     >
-                      +91 97700 75755
+                      +91 90396 17893
                     </a>
                     <p className="text-xs text-forest-700/75">Primary Care &amp; Booking Desk</p>
                   </div>

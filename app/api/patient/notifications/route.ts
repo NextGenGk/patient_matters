@@ -77,113 +77,76 @@ export async function GET() {
             `;
         }
 
-        // Enrich notifications: extract metadata object, ensure real doctor profile photo is resolved
-        const enrichedNotifications = await Promise.all(
-            (notifications || []).map(async (n: any) => {
-                let meta = n.metadata;
-                if (typeof meta === 'string') {
-                    try { meta = JSON.parse(meta); } catch {}
-                }
-                if (typeof meta === 'string') {
-                    try { meta = JSON.parse(meta); } catch {}
-                }
+        const rows: any[] = notifications || [];
+        const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-                const appointmentId = meta?.appointment_id || meta?.aid || null;
-                const appointmentRelated =
-                    n.type === 'appointment' ||
-                    ['appointment_status', 'appointment_cancelled', 'mode_change'].includes(String(n.type || '')) ||
-                    /appointment|consultation|reschedul|cancel|confirm|visit mode|refund/i.test(
-                        `${n.title || ''} ${n.body || ''}`
-                    );
+        const parseMeta = (raw: any) => {
+            let meta = raw;
+            if (typeof meta === 'string') {
+                try { meta = JSON.parse(meta); } catch {}
+            }
+            if (typeof meta === 'string') {
+                try { meta = JSON.parse(meta); } catch {}
+            }
+            return meta && typeof meta === 'object' ? meta : {};
+        };
 
-                let imageUrl = meta?.image_url || meta?.avatar_url || n.image_url || null;
-                let doctorName = meta?.doctor_name || n.doctor_name || null;
-                let did = meta?.did || null;
+        const parsedMetas = rows.map((n) => parseMeta(n.metadata));
+        const appointmentIds = Array.from(new Set(
+            parsedMetas
+                .map((m) => String(m?.appointment_id || m?.aid || ''))
+                .filter((id) => UUID_RE.test(id))
+        ));
+        const doctorIds = Array.from(new Set(
+            parsedMetas
+                .map((m) => String(m?.did || ''))
+                .filter((id) => UUID_RE.test(id))
+        ));
 
-                try {
-                    // 1. Resolve the exact appointment when the notification carries its id.
-                    if (appointmentId) {
-                        const [apt] = await sql`
-                            SELECT a.did, u.name as doctor_name, u.profile_image_url
-                            FROM appointments a
-                            JOIN doctors d ON a.did = d.did
-                            JOIN users u ON d.uid = u.uid
-                            WHERE a.aid = ${appointmentId} AND a.pid = ${auth.data.pid}
-                            LIMIT 1
-                        `;
-                        if (apt) {
-                            imageUrl = apt.profile_image_url || imageUrl;
-                            doctorName = doctorName || apt.doctor_name;
-                            did = did || apt.did;
-                        }
-                    }
+        const [apptDocs, directDocs] = await Promise.all([
+            appointmentIds.length > 0
+                ? sql`
+                    SELECT a.aid, a.did, u.name AS doctor_name,
+                           CASE WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL ELSE u.profile_image_url END AS profile_image_url
+                    FROM appointments a
+                    JOIN doctors d ON a.did = d.did
+                    JOIN users u ON d.uid = u.uid
+                    WHERE a.aid = ANY(${appointmentIds}::uuid[])
+                      AND a.pid = ${auth.data.pid}
+                `
+                : Promise.resolve([]),
+            doctorIds.length > 0
+                ? sql`
+                    SELECT d.did, u.name AS doctor_name,
+                           CASE WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL ELSE u.profile_image_url END AS profile_image_url
+                    FROM doctors d
+                    JOIN users u ON d.uid = u.uid
+                    WHERE d.did = ANY(${doctorIds}::uuid[])
+                `
+                : Promise.resolve([]),
+        ]);
 
-                    // 2. If did is known, get real profile image from database
-                    if (did && (!imageUrl || !doctorName)) {
-                        const [doc] = await sql`
-                            SELECT u.name, u.profile_image_url
-                            FROM doctors d
-                            JOIN users u ON d.uid = u.uid
-                            WHERE d.did = ${did}
-                            LIMIT 1
-                        `;
-                        if (doc) {
-                            imageUrl = imageUrl || doc.profile_image_url || null;
-                            doctorName = doctorName || doc.name;
-                        }
-                    }
+        const apptById = new Map<string, any>(apptDocs.map((r: any) => [String(r.aid), r]));
+        const docById = new Map<string, any>(directDocs.map((r: any) => [String(r.did), r]));
 
-                    // 3. Try to match doctor from notification body text:
-                    //    "with Dr. Ridhima Pandey" or "Dr. Ridhima Pandey has confirmed..."
-                    if (appointmentRelated && (!imageUrl || !doctorName)) {
-                        const body = String(n.body || '');
-                        const match =
-                            body.match(/(?:with|by)\s+(Dr\.?\s+[^.]+?)(?:\s+has|\s+on|\.|$)/i) ||
-                            body.match(/(Dr\.?\s+[A-Za-z][A-Za-z.'-]*(?:\s+[A-Za-z][A-Za-z.'-]*){0,3})\s+(?:has|confirmed|started|cancelled|completed)/i);
-                        if (match && match[1]) {
-                            const searchedName = match[1].trim().replace(/^Dr\.?\s+/i, '');
-                            const [matchedDoc] = await sql`
-                                SELECT u.name, u.profile_image_url 
-                                FROM users u 
-                                JOIN doctors d ON d.uid = u.uid 
-                                WHERE u.name ILIKE ${'%' + searchedName + '%'} 
-                                LIMIT 1
-                            `;
-                            if (matchedDoc) {
-                                imageUrl = imageUrl || matchedDoc.profile_image_url || null;
-                                doctorName = doctorName || matchedDoc.name;
-                            }
-                        }
-                    }
+        const enrichedNotifications = rows.map((n: any, idx: number) => {
+            const meta = parsedMetas[idx];
+            const aid = meta?.appointment_id || meta?.aid || null;
+            const did = meta?.did || null;
+            const apt = aid ? apptById.get(String(aid)) : undefined;
+            const doc = (apt?.did || did) ? docById.get(String(apt?.did || did)) : undefined;
 
-                    // 4. Fallback for appointment notifications: match latest appointment for this patient
-                    if (appointmentRelated && !imageUrl) {
-                        const [apt] = await sql`
-                            SELECT u.name as doctor_name, u.profile_image_url 
-                            FROM appointments a
-                            JOIN doctors d ON a.did = d.did
-                            JOIN users u ON d.uid = u.uid
-                            WHERE a.pid = ${auth.data.pid}
-                            ORDER BY a.created_at DESC
-                            LIMIT 1
-                        `;
-                        if (apt) {
-                            imageUrl = imageUrl || apt.profile_image_url || null;
-                            doctorName = doctorName || apt.doctor_name;
-                        }
-                    }
-                } catch (fallbackErr) {
-                    console.error('Error resolving notification doctor image:', fallbackErr);
-                }
+            const rawImage = meta?.image_url || meta?.avatar_url || n.image_url || apt?.profile_image_url || doc?.profile_image_url || null;
+            const imageUrl = typeof rawImage === 'string' && rawImage.startsWith('data:') && rawImage.length > 2048 ? null : rawImage;
+            const doctorName = meta?.doctor_name || n.doctor_name || apt?.doctor_name || doc?.doctor_name || null;
 
-                return {
-                    ...n,
-                    image_url: imageUrl,
-                    avatar_url: imageUrl,
-                    doctor_name: doctorName,
-                };
-            })
-        );
+            return {
+                ...n,
+                image_url: imageUrl,
+                avatar_url: imageUrl,
+                doctor_name: doctorName,
+            };
+        });
 
         return NextResponse.json({
             success: true,

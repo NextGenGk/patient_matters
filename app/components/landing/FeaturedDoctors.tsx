@@ -5,15 +5,18 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { Star, Award, MapPin, User, ArrowRight, ArrowLeft } from 'lucide-react';
 import { FEATURED_DOCTORS, PLATFORM_FEE } from '@/app/components/landing/constants';
 import { TranslatedText } from '@/app/components/TranslatedText';
-import { SignInButton } from '@clerk/nextjs';
 
-export default function FeaturedDoctors({ isAuthenticated }: { isAuthenticated: boolean }) {
+export default function FeaturedDoctors({ isAuthenticated: _isAuthenticated }: { isAuthenticated: boolean }) {
   const [selectedCity, setSelectedCity] = useState<'All' | 'Raipur' | 'Bhilai'>('All');
   const [selectedSize, setSelectedSize] = useState<'All' | 'Micro' | 'Small' | 'Medium'>('All');
   const [sustainedCard, setSustainedCard] = useState<string | null>(null);
   const [platformFee, setPlatformFee] = useState<number>(PLATFORM_FEE);
 
+  const feeFetchedRef = React.useRef(false);
+
   useEffect(() => {
+    if (!sustainedCard || feeFetchedRef.current) return;
+    feeFetchedRef.current = true;
     async function fetchPlatformFee() {
       try {
         const response = await fetch('/api/platform-fee');
@@ -26,7 +29,7 @@ export default function FeaturedDoctors({ isAuthenticated }: { isAuthenticated: 
       }
     }
     fetchPlatformFee();
-  }, []);
+  }, [sustainedCard]);
 
   // Filter logic
   const filteredDoctors = FEATURED_DOCTORS.filter(doc => {
@@ -177,25 +180,13 @@ export default function FeaturedDoctors({ isAuthenticated }: { isAuthenticated: 
                     </div>
 
                     <div className="flex items-end justify-end border-t border-white/20 pt-4">
-
-                      {isAuthenticated ? (
-                        <a 
-                          href="/dashboard"
-                          onClick={(e) => e.stopPropagation()}
-                          className="bg-forest-500 hover:bg-forest-400 text-white py-3 px-6 rounded-xl text-sm font-black transition-colors shadow-[0_8px_20px_rgba(34,133,74,0.3)] flex items-center gap-2 hover:scale-105"
-                        >
-                          Book Now <ArrowRight className="w-4 h-4" />
-                        </a>
-                      ) : (
-                        <SignInButton mode="redirect">
-                          <button
-                            onClick={(e) => e.stopPropagation()}
-                            className="bg-forest-500 hover:bg-forest-400 text-white py-3 px-6 rounded-xl text-sm font-black transition-colors shadow-[0_8px_20px_rgba(34,133,74,0.3)] flex items-center gap-2 hover:scale-105"
-                          >
-                            Book Now <ArrowRight className="w-4 h-4" />
-                          </button>
-                        </SignInButton>
-                      )}
+                      <a
+                        href="#download-app"
+                        onClick={(e) => e.stopPropagation()}
+                        className="bg-forest-500 hover:bg-forest-400 text-white py-3 px-6 rounded-xl text-sm font-black transition-colors shadow-[0_8px_20px_rgba(34,133,74,0.3)] flex items-center gap-2 hover:scale-105"
+                      >
+                        Book on App <ArrowRight className="w-4 h-4" />
+                      </a>
                     </div>
                   </div>
                 </div>
