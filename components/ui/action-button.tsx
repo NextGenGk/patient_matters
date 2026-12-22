@@ -74,7 +74,7 @@ export function ActionButton({
           target={external ? '_blank' : undefined}
           rel={external ? 'noopener noreferrer' : undefined}
         >
-          <span>{children}</span>
+          <span className="inline-flex items-center gap-1.5">{children}</span>
           {arrowBadge}
         </a>
       );
@@ -82,7 +82,7 @@ export function ActionButton({
 
     return (
       <Link href={href} className={baseClass} title={title}>
-        <span>{children}</span>
+        <span className="inline-flex items-center gap-1.5">{children}</span>
         {arrowBadge}
       </Link>
     );
@@ -96,7 +96,7 @@ export function ActionButton({
       title={title}
       disabled={disabled}
     >
-      <span>{children}</span>
+      <span className="inline-flex items-center gap-1.5">{children}</span>
       {arrowBadge}
     </button>
   );

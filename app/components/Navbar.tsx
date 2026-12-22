@@ -52,7 +52,7 @@ export default function Navbar() {
           <LanguageSwitcher />
 
           <ActionButton href="/#download-app" size="sm">
-            <Smartphone className="w-4 h-4 shrink-0 mr-1.5" />
+            <Smartphone className="w-4 h-4 shrink-0" />
             <TranslatedText>Get App</TranslatedText>
           </ActionButton>
         </div>
