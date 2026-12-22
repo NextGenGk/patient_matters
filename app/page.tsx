@@ -1,10 +1,7 @@
 'use client';
 
-import { useState, useEffect, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useState, useEffect } from 'react';
 
-import Loading from '@/app/components/Loading';
-import CustomCursor from '@/app/components/CustomCursor';
 import Footer from '@/app/components/Footer';
 import { filterVisibleDoctors } from '@/lib/doctorVisibility';
 
@@ -55,10 +52,6 @@ function LandingOrchestrator() {
   const [isSearching, setIsSearching] = useState(false);
   const [doctors, setDoctors] = useState<DoctorWithTranslation[]>([]);
   const [activeTab, setActiveTab] = useState<'home' | 'services' | 'mic' | 'doctors' | 'profile'>('home');
-  const searchParams = useSearchParams();
-
-  // ?search=1 bypass param
-  const forceSearch = searchParams?.get('search') === '1';
 
   const { isRecording, isTranscribing, transcript, isSupported, startRecording, stopRecording, resetTranscript } = useVoiceToText();
 
@@ -131,9 +124,7 @@ function LandingOrchestrator() {
   // Render landing immediately without waiting for Clerk client hydration (FCP/LCP optimization).
 
   return (
-    <div className="min-h-screen overflow-x-clip custom-cursor-active bg-surface landing-page-wrapper">
-      <CustomCursor />
-      
+    <div className="min-h-screen overflow-x-clip bg-surface landing-page-wrapper">
       {/* 1. Navbar */}
       <LandingNavbar />
 
@@ -257,9 +248,5 @@ function LandingOrchestrator() {
 }
 
 export default function HomePage() {
-  return (
-    <Suspense fallback={<Loading />}>
-      <LandingOrchestrator />
-    </Suspense>
-  );
+  return <LandingOrchestrator />;
 }

@@ -3,7 +3,6 @@ import './globals.css';
 import { Toaster } from 'react-hot-toast';
 import { LanguageProvider } from '@/app/contexts/LanguageContext';
 import Preloader from '@/app/components/Preloader';
-import { ClerkProvider } from '@clerk/nextjs';
 import { ReactQueryProvider } from '@/app/components/ReactQueryProvider';
 import CookieConsentBanner from '@/app/components/CookieConsentBanner';
 
@@ -138,67 +137,8 @@ export default function RootLayout({
         />
       </head>
       <body style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
-        <ClerkProvider appearance={{
-          variables: { 
-            colorPrimary: '#22854a',
-            colorBackground: '#ffffff',
-            colorForeground: '#0a2e1a',
-            colorInput: '#ffffff',
-            colorInputForeground: '#0a2e1a',
-            colorPrimaryForeground: '#ffffff',
-            borderRadius: '1rem',
-            fontFamily: "'DM Sans', sans-serif"
-          },
-          elements: {
-            card: {
-              boxShadow: '0 20px 40px -10px rgba(34,133,74,0.15)',
-              border: '1px solid #e4f5ec',
-              borderRadius: '2rem',
-              padding: '2rem'
-            },
-            headerTitle: {
-              fontFamily: "'DM Sans', sans-serif",
-              fontSize: '1.75rem',
-              color: '#0a2e1a'
-            },
-            headerSubtitle: {
-              color: '#2ea05a'
-            },
-            formButtonPrimary: {
-              backgroundColor: '#22854a',
-              boxShadow: '0 4px 14px 0 rgba(34, 133, 74, 0.39)'
-            },
-            socialButtonsBlockButton: {
-              border: '1px solid #c6ebd6',
-              color: '#16522e',
-              backgroundColor: '#ffffff'
-            },
-            formFieldInput: {
-              borderColor: '#c6ebd6',
-              backgroundColor: '#ffffff'
-            },
-            formFieldLabel: {
-              color: '#0a2e1a',
-              fontWeight: '500'
-            },
-            footerActionLink: {
-              color: '#22854a',
-              fontWeight: '500'
-            },
-            dividerLine: {
-              backgroundColor: '#e4f5ec'
-            },
-            dividerText: {
-              color: '#2ea05a'
-            },
-            modalBackdrop: {
-              backgroundColor: 'rgba(242, 250, 245, 0.7)',
-              backdropFilter: 'blur(8px)'
-            }
-          }
-        }}>
-          <LanguageProvider>
-            <ReactQueryProvider>
+        <LanguageProvider>
+          <ReactQueryProvider>
             <Preloader />
             {children}
             <CookieConsentBanner />
@@ -225,9 +165,8 @@ export default function RootLayout({
                 },
               }}
             />
-            </ReactQueryProvider>
-          </LanguageProvider>
-        </ClerkProvider>
+          </ReactQueryProvider>
+        </LanguageProvider>
       </body>
     </html>
   );

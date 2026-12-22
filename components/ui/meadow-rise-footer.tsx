@@ -1167,8 +1167,8 @@ const MRF_CSS = `
   animation-delay: calc(var(--sd, 0) * -1s);
 }
 @keyframes mrf-sway {
-  from { transform: rotate(-0.9deg); }
-  to { transform: rotate(1.1deg); }
+  from { transform: rotate(-1.6deg) translateY(0px); }
+  to { transform: rotate(1.8deg) translateY(-2px); }
 }
 .mrf-draw {
   fill: none;
@@ -1794,7 +1794,10 @@ export default function MeadowRiseFooter({
         const sy = par * (10 + i * 22);
         const lx = -px * (2 + i * 5);
         const ly = -py * (1 + i * 2);
-        ctx.drawImage(L.c, -MX + lx, L.top + rise + sy + ly, L.w, L.h);
+        const waveAmp = reduced ? 0 : 1;
+        const waveX = waveAmp * Math.sin(now * 0.00055 + i * 1.15) * (6 + i * 2.5);
+        const waveY = waveAmp * Math.cos(now * 0.00075 + i * 0.9) * (2.5 + i * 1.2);
+        ctx.drawImage(L.c, -MX + lx + waveX, L.top + rise + sy + ly + waveY, L.w, L.h);
         if (mistOn && mistC && (i === 1 || i === 3) && i + 1 < n) {
           const bw = W * 1.7;
           const bh = H * (i === 1 ? 0.26 : 0.2);

@@ -90,7 +90,7 @@ export default function Footer() {
       ]}
       copyright={
         <>
-          © {new Date().getFullYear()} AuraSutra · A{" "}
+          © <span suppressHydrationWarning>{new Date().getFullYear()}</span> AuraSutra · A{" "}
           <a
             href="https://www.frequnsync.online/"
             target="_blank"

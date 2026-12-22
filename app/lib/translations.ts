@@ -450,6 +450,56 @@ export function setCachedTranslation(text: string, locale: string, translation: 
   localeCache.set(text, translation);
 }
 
+const pendingBatches = new Map<
+  string,
+  {
+    items: Map<string, Array<(val: string | null) => void>>;
+    timer: ReturnType<typeof setTimeout>;
+  }
+>();
+
+function flushBatch(targetLocale: string) {
+  const batch = pendingBatches.get(targetLocale);
+  if (!batch) return;
+  pendingBatches.delete(targetLocale);
+
+  const entries = Array.from(batch.items.entries());
+  const payloadObj: Record<string, string> = {};
+  entries.forEach(([text], idx) => {
+    payloadObj[`k${idx}`] = text;
+  });
+
+  fetch('/api/translate', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      text: payloadObj,
+      sourceLocale: 'en',
+      targetLocale,
+      type: 'object',
+    }),
+  })
+    .then((res) => res.json())
+    .then((data) => {
+      const translatedObj = data?.success && data?.result && typeof data.result === 'object' ? data.result : null;
+      entries.forEach(([original, resolvers], idx) => {
+        const translated = translatedObj ? translatedObj[`k${idx}`] : null;
+        const val = typeof translated === 'string' && translated.trim() ? translated : null;
+        if (val) {
+          setCachedTranslation(original, targetLocale, val);
+        }
+        inFlightTranslations.delete(`${targetLocale}:${original}`);
+        resolvers.forEach((resolve) => resolve(val));
+      });
+    })
+    .catch(() => {
+      entries.forEach(([original, resolvers]) => {
+        inFlightTranslations.delete(`${targetLocale}:${original}`);
+        resolvers.forEach((resolve) => resolve(null));
+      });
+    });
+}
+
 export async function translateWithDedupe(text: string, targetLocale: string): Promise<string | null> {
   const staticHit = getStaticTranslation(text, targetLocale);
   if (staticHit) return staticHit;
@@ -461,30 +511,19 @@ export async function translateWithDedupe(text: string, targetLocale: string): P
   const existing = inFlightTranslations.get(flightKey);
   if (existing) return existing;
 
-  const promise = (async () => {
-    try {
-      const response = await fetch('/api/translate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          text,
-          sourceLocale: 'en',
-          targetLocale,
-          type: 'text',
-        }),
-      });
-      const data = await response.json();
-      if (data?.success && typeof data.result === 'string') {
-        setCachedTranslation(text, targetLocale, data.result);
-        return data.result;
-      }
-      return null;
-    } catch {
-      return null;
-    } finally {
-      inFlightTranslations.delete(flightKey);
+  const promise = new Promise<string | null>((resolve) => {
+    let batch = pendingBatches.get(targetLocale);
+    if (!batch) {
+      batch = {
+        items: new Map(),
+        timer: setTimeout(() => flushBatch(targetLocale), 25),
+      };
+      pendingBatches.set(targetLocale, batch);
     }
-  })();
+    const resolvers = batch.items.get(text) ?? [];
+    resolvers.push(resolve);
+    batch.items.set(text, resolvers);
+  });
 
   inFlightTranslations.set(flightKey, promise);
   return promise;
