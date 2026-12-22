@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from 'react';
 
+import CustomCursor from '@/app/components/CustomCursor';
 import Footer from '@/app/components/Footer';
 import { filterVisibleDoctors } from '@/lib/doctorVisibility';
 
@@ -124,7 +125,9 @@ function LandingOrchestrator() {
   // Render landing immediately without waiting for Clerk client hydration (FCP/LCP optimization).
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-surface landing-page-wrapper">
+    <div className="min-h-screen overflow-x-clip custom-cursor-active bg-surface landing-page-wrapper">
+      <CustomCursor />
+
       {/* 1. Navbar */}
       <LandingNavbar />
 

@@ -3,7 +3,6 @@ import './globals.css';
 import { Toaster } from 'react-hot-toast';
 import { LanguageProvider } from '@/app/contexts/LanguageContext';
 import Preloader from '@/app/components/Preloader';
-import { ReactQueryProvider } from '@/app/components/ReactQueryProvider';
 import CookieConsentBanner from '@/app/components/CookieConsentBanner';
 
 export const metadata: Metadata = {
@@ -138,34 +137,32 @@ export default function RootLayout({
       </head>
       <body style={{ fontFamily: "'DM Sans', system-ui, sans-serif" }}>
         <LanguageProvider>
-          <ReactQueryProvider>
-            <Preloader />
-            {children}
-            <CookieConsentBanner />
-            <Toaster
-              position="top-right"
-              toastOptions={{
-                duration: 4000,
-                style: {
-                  background: '#ffffff',
-                  color: '#0a2e1a',
-                  boxShadow: '0 12px 36px rgba(10,46,26,0.14)',
-                  borderRadius: '0.875rem',
-                  padding: '1rem 1.25rem',
-                  fontFamily: "'DM Sans', sans-serif",
-                  fontSize: '0.875rem',
-                  fontWeight: 500,
-                  border: '1px solid #e4f5ec',
-                },
-                success: {
-                  iconTheme: { primary: '#22854a', secondary: '#fff' },
-                },
-                error: {
-                  iconTheme: { primary: '#b91c1c', secondary: '#fff' },
-                },
-              }}
-            />
-          </ReactQueryProvider>
+          <Preloader />
+          {children}
+          <CookieConsentBanner />
+          <Toaster
+            position="top-right"
+            toastOptions={{
+              duration: 4000,
+              style: {
+                background: '#ffffff',
+                color: '#0a2e1a',
+                boxShadow: '0 12px 36px rgba(10,46,26,0.14)',
+                borderRadius: '0.875rem',
+                padding: '1rem 1.25rem',
+                fontFamily: "'DM Sans', sans-serif",
+                fontSize: '0.875rem',
+                fontWeight: 500,
+                border: '1px solid #e4f5ec',
+              },
+              success: {
+                iconTheme: { primary: '#22854a', secondary: '#fff' },
+              },
+              error: {
+                iconTheme: { primary: '#b91c1c', secondary: '#fff' },
+              },
+            }}
+          />
         </LanguageProvider>
       </body>
     </html>
