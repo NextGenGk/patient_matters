@@ -35,7 +35,7 @@ export function TermsAgreementCheckbox({ checked, onToggle, error }: TermsAgreem
       </TouchableOpacity>
 
       <Text style={styles.text}>
-        I agree to the{' '}
+        I give explicit consent under the DPDP Act, 2023 to process my personal and health data, accept strictly necessary session storage/cookies, and agree to the{' '}
         <Text style={styles.link} onPress={() => void Linking.openURL(TERMS_URL).catch(() => {})}>
           Terms & Conditions
         </Text>{' '}
@@ -43,6 +43,7 @@ export function TermsAgreementCheckbox({ checked, onToggle, error }: TermsAgreem
         <Text style={styles.link} onPress={() => void Linking.openURL(PRIVACY_URL).catch(() => {})}>
           Privacy Policy
         </Text>
+        . I acknowledge AuraSutra is a Section 79 IT Act intermediary and consultations are strictly between doctor and patient.
       </Text>
     </View>
   );

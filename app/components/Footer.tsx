@@ -57,7 +57,7 @@ export default function Footer() {
           title: "Contact Info",
           links: [
             { label: "Bhilai, Chhattisgarh, India", href: "/contact" },
-            { label: "+91 97700 75755", href: "tel:+919770075755" },
+            { label: "+91 90396 17893", href: "tel:+919039617893" },
             { label: "+91 75829 85761", href: "tel:+917582985761" },
             {
               label: "support@aurasutra.org",

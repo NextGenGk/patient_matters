@@ -165,8 +165,7 @@ if (did) {
   // Pending order kept while the Razorpay WebView checkout is open.
   const [pendingOrder, setPendingOrder] = useState<any>(null);
 
-  const buildRazorpayHtml = (order: any) => {
-    const key = process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID || 'rzp_test_T1oxnYBnlYBotP';
+  const buildRazorpayHtml = (order: any, key: string) => {
     const options = {
       description: 'Doctor Consultation',
       currency: 'INR',
@@ -342,12 +341,19 @@ if (did) {
         return;
       }
 
+      const razorpayKey = (process.env.EXPO_PUBLIC_RAZORPAY_KEY_ID || '').trim();
+      if (!razorpayKey) {
+        showAlert('Payment Unavailable', 'Payment gateway is not configured for this build.');
+        setLoading(false);
+        return;
+      }
+
       // 2. Open Razorpay web checkout (react-native-webview, Expo SDK 57
       // compatible) instead of the unmaintained react-native-razorpay native
       // module which breaks EAS Gradle builds (compileSdk 28 default, no
       // namespace, old checkout SDK).
       setPendingOrder(orderData);
-      setPaymentHtml(buildRazorpayHtml(orderData.order));
+      setPaymentHtml(buildRazorpayHtml(orderData.order, razorpayKey));
       setShowPaymentModal(true);
       setLoading(false);
       return;
@@ -594,13 +600,24 @@ if (did) {
           </Text>
         </View>
 
-        {/* Terms of Service */}
+        {/* Intermediary Safe-Harbor Banner */}
+        <View style={styles.warningBox}>
+          <Text style={styles.warningText}>
+            <Text style={{ fontFamily: FONTS.bold }}>Platform Intermediary Notice (Sec. 79 IT Act, 2000): </Text>
+            AuraSutra only facilitates technology access between you and independent Registered Medical Practitioners (RMPs). All diagnoses, prescriptions, and clinical outcomes are strictly between the doctor and patient.
+          </Text>
+        </View>
+
+        {/* Mandatory DPDP & Intermediary Consent */}
         <TouchableOpacity style={styles.termsContainer} onPress={() => setAgreeTerms(!agreeTerms)}>
           <View style={[styles.checkbox, agreeTerms && styles.checkboxSelected]}>
             {agreeTerms && <View style={styles.checkboxInner} />}
           </View>
           <Text style={styles.termsText}>
-            I agree to the <Text style={styles.termsLink}>Terms of Service</Text>, <Text style={styles.termsLink}>Refund Policy</Text>, and <Text style={styles.termsLink}>Telemedicine Consent</Text>.
+            I consent under the DPDP Act, 2023 to process my health data for this consultation, accept essential session storage/cookies, and agree to the{' '}
+            <Text style={styles.termsLink}>Terms of Service</Text>,{' '}
+            <Text style={styles.termsLink}>Privacy Policy</Text>, and{' '}
+            <Text style={styles.termsLink}>Telemedicine & Intermediary Notice</Text>.
           </Text>
         </TouchableOpacity>
 

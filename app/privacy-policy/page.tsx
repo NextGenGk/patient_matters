@@ -11,49 +11,59 @@ export const metadata = {
 
 const sections = [
   {
-    heading: 'Information We Collect & Lawful Basis',
+    heading: 'Information We Collect & Lawful Basis (DPDP Act 2023)',
     content:
-      'We collect your name, email, phone number, date of birth, and health-related data required for consultations. Under the Digital Personal Data Protection (DPDP) Act 2023, our lawful basis for processing this data is your explicit consent. You may withdraw consent at any time, though this may prevent us from providing certain Services.',
+      'We collect personal and Sensitive Personal Data or Information (SPDI) that you provide, including your name, email address, phone number, date of birth, gender, blood group, allergies, current medications, chronic conditions, and consultation details. When you use optional device features, we also process foreground location (to find nearby practitioners), camera and microphone streams (for live audio/video consultations or voice search), and device push tokens (for appointment and medication reminders). Under the Digital Personal Data Protection (DPDP) Act, 2023, we process your personal data based on your explicit, informed consent or for certain legitimate uses permitted by law. You may withdraw consent at any time, though withdrawing essential consent may prevent us from providing consultations or reminders.',
   },
   {
     heading: 'How We Use Your Information',
     content:
-      'Your information is used to match you with practitioners, facilitate consultations, process payments, and send reminders. We may also use anonymized, aggregated data for research.',
+      'Your information is used strictly to authenticate your account, match you with verified practitioners, schedule and conduct live one-to-one consultations, deliver prescriptions and medication-adherence reminders, process consultation payments and refunds, and provide customer support. Real-time audio/video consultations are not recorded or made available for replay by the platform. We do not sell your personal or health data.',
   },
   {
-    heading: 'Data Sharing & Cross-Border Transfers',
+    heading: 'Platform Role & Intermediary Disclaimer (Section 79 IT Act)',
     content:
-      'We share your information only with the practitioners you consult and our secure payment partners (e.g., Razorpay). We do not sell your personal data. All your data is stored securely on servers located within India. We do not transfer your health data outside of India.',
+      'AuraSutra operates solely as a technology-enabled digital intermediary under Section 2(1)(w) and Section 79 of the Information Technology Act, 2000. We connect patients with independent Registered Medical Practitioners (RMPs) and do not practice medicine, control clinical judgment, or assume liability for diagnoses, prescriptions, or treatment outcomes. All clinical care and medical decisions are strictly between you (the Patient) and your consulted Practitioner.',
+  },
+  {
+    heading: 'Cookies, Local Storage & Session Tokens',
+    content:
+      'Our web portal uses strictly necessary cookies to maintain authenticated sessions and security, while our mobile app uses encrypted local storage (Expo SecureStore and AsyncStorage) to store your authentication token and language preferences. We do not use third-party advertising or cross-site tracking cookies.',
+  },
+  {
+    heading: 'Data Storage, Processors & Cross-Border Transfers',
+    content:
+      'Our primary application, patient health, and transaction databases are hosted within India (Supabase, Mumbai region — ap-south-1), and payments are processed in India by Razorpay. To operate authentication, real-time video/audio consultations, push notifications, and web/API delivery, we engage trusted service providers—including Clerk (authentication), LiveKit Cloud (real-time WebRTC media routing), Google Firebase / Expo Push (notification delivery), and Vercel (web/API hosting)—which may process limited account, routing, or technical metadata outside India. All such processing is governed by contractual data-protection safeguards and complies with cross-border transfer rules under Section 16 of the DPDP Act, 2023 (subject to any Central Government restricted-territory notifications).',
   },
   {
     heading: 'Data Retention',
     content:
-      'As per the Telemedicine Practice Guidelines (2020), consultation records and prescriptions are retained for a minimum of 3 years. Payment data is retained for up to 1 year or as required by financial regulations.',
+      'In accordance with the Telemedicine Practice Guidelines (2020), clinical consultation records and prescriptions are retained for a minimum of 3 years from the date of consultation. Financial, payment, and refund ledger records are retained for 8 years to comply with Indian tax, GST, and accounting regulations. Authentication and notification tokens are deleted promptly upon account deletion.',
   },
   {
     heading: "Children's Data",
     content:
-      'Our Services are not intended for use by individuals under the age of 18 without verifiable parental or guardian consent. If we discover we have collected data from a minor without consent, we will delete it promptly.',
+      'Our Services are not intended for individuals under 18 years of age without verifiable parental or lawful guardian consent, as required under Section 9 of the DPDP Act, 2023. We do not knowingly undertake tracking, behavioural monitoring, or targeted advertising directed at children. If we learn that personal data of a minor was collected without verifiable guardian consent, we will delete it promptly.',
   },
   {
-    heading: 'Your Rights (DPDP Act 2023)',
+    heading: 'Your Rights & Account Deletion (DPDP Act 2023)',
     content:
-      'You have the right to access your personal data, request correction of inaccuracies, and request the erasure of your data (Right to be Forgotten) subject to legal retention obligations. To exercise these rights or to nominate a representative in the event of death or incapacity, contact our Data Protection Officer at support@aurasutra.org.',
+      'You have the right to access a summary of your personal data, request correction or updating of inaccurate data, withdraw consent, nominate another individual to exercise your rights in the event of death or incapacity, and request erasure of your account and personal data. You can initiate account deletion directly inside the AuraSutra Patient mobile app (Profile -> Delete Account) or via https://www.aurasutra.org/delete-account, or by emailing support@aurasutra.org. Upon deletion, your authentication account and contact profile are permanently removed, while legally mandated clinical and financial records are retained in de-identified form for the statutory periods above.',
   },
   {
-    heading: 'Data Breach Notification',
+    heading: 'Security Safeguards & Breach Notification',
     content:
-      'We implement industry-standard security measures. In the unlikely event of a data breach affecting your personal data, we will notify you and the Data Protection Board of India within the legally mandated timeframes.',
+      'We implement reasonable security practices and procedures under Section 43A of the Information Technology Act, 2000 and the IT (Reasonable Security Practices and Procedures and Sensitive Personal Data or Information) Rules, 2011, including TLS encryption in transit, encrypted storage, role-based access controls, and row-level security. In the event of a personal data breach, we will notify the Data Protection Board of India and affected individuals in the form and manner prescribed under the DPDP Act, 2023.',
   },
   {
     heading: 'Changes to This Policy',
     content:
-      'We may update this Privacy Policy from time to time. Continued use of our Services after changes constitutes your acceptance of the updated policy.',
+      'We may update this Privacy Policy from time to time to reflect legal, technical, or operational changes. The updated date at the top of this page indicates the latest revision.',
   },
   {
-    heading: 'Grievance Officer',
+    heading: 'Grievance Officer (India)',
     content:
-      'In compliance with the Telemedicine Practice Guidelines 2020 and the Information Technology Act, 2000, any grievances or complaints regarding the platform may be addressed to the Grievance Officer: Abeer Kapoor, Email: grievance@aurasutra.org. We will acknowledge receipt of your complaint within 48 hours and resolve it within 30 days.',
+      'In compliance with the Information Technology Act, 2000, the IT Rules, 2011, the Telemedicine Practice Guidelines, 2020, and the DPDP Act, 2023, grievances or privacy complaints may be addressed to our Grievance Officer (Jurisdiction: Chhattisgarh, India) at grievance@aurasutra.org (or support@aurasutra.org). We acknowledge complaints within 48 hours and aim to resolve them within 30 days.',
   },
 ];
 
@@ -78,7 +88,7 @@ export default function PrivacyPolicyPage() {
             Privacy Policy
           </h1>
           <p className="text-sm sm:text-base font-medium text-forest-700/80">
-            Last updated on 10-04-2026
+            Last updated on 22-12-2026
           </p>
         </div>
       </section>

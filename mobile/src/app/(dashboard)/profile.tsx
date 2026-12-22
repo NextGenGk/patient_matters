@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { View, Text, ScrollView, StyleSheet, TouchableOpacity, TextInput, ActivityIndicator, Alert, Image, KeyboardAvoidingView, Platform, Modal, RefreshControl } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as WebBrowser from 'expo-web-browser';
-import { User, Camera, ChevronRight, X, Globe, Check, LogOut, Info, Lock, FileText, RotateCcw, ShieldAlert, Mail, ExternalLink } from 'lucide-react-native';
+import { User, Camera, ChevronRight, X, Globe, Check, LogOut, Info, Lock, FileText, RotateCcw, ShieldAlert, Mail, ExternalLink, Trash2 } from 'lucide-react-native';
 import { Stack, useRouter } from 'expo-router';
 import { fetchWithAuth } from '../../lib/fetchWithAuth';
 import { registerPushNotifications } from '../../lib/pushNotifications';
@@ -100,11 +100,13 @@ export default function ProfilePage() {
   const ABOUT_APP_PAGES = [
     { label: 'Privacy Policy', url: 'https://www.aurasutra.org/privacy-policy', icon: Lock },
     { label: 'Terms & Conditions', url: 'https://www.aurasutra.org/terms-and-conditions', icon: FileText },
+    { label: 'Delete Account', url: 'https://www.aurasutra.org/delete-account', icon: Trash2 },
     { label: 'Refunds', url: 'https://www.aurasutra.org/refund-policy', icon: RotateCcw },
     { label: 'Disclaimer', url: 'https://www.aurasutra.org/disclaimer', icon: ShieldAlert },
     { label: 'Contact', url: 'https://www.aurasutra.org/contact', icon: Mail },
   ];
   const [signingOut, setSigningOut] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   
   const GENDER_OPTIONS = ['Male', 'Female', 'Non-binary', 'Prefer not to say'];
   const BLOOD_GROUP_OPTIONS = ['A+', 'A-', 'B+', 'B-', 'AB+', 'AB-', 'O+', 'O-'];
@@ -229,6 +231,37 @@ export default function ProfilePage() {
     if (Platform.OS === 'web') return void performLogout();
 
     showConfirm('Log Out', 'Are you sure you want to log out of your account?', performLogout, 'Log Out', 'Cancel', true);
+  };
+
+  const performDeleteAccount = async () => {
+    setDeletingAccount(true);
+    try {
+      const response = await fetchWithAuth('/api/patient/account', token, {
+        method: 'DELETE',
+      });
+      const data = await response.json();
+      if (!response.ok || !data?.success) {
+        showAlert('Deletion Failed', data?.error || 'Could not delete your account. Please try again.');
+        setDeletingAccount(false);
+        return;
+      }
+      await signOut();
+      router.replace('/sign-in');
+    } catch {
+      showAlert('Network Error', 'Please check your connection and try again.');
+      setDeletingAccount(false);
+    }
+  };
+
+  const handleDeleteAccount = () => {
+    showConfirm(
+      'Delete Account',
+      'This will permanently delete your login and personal profile. Legally required clinical and payment records are retained in de-identified form. Continue?',
+      performDeleteAccount,
+      'Delete Account',
+      'Cancel',
+      true
+    );
   };
 
   const updateUser = (field: string, value: string) => setUser({ ...user, [field]: value });
@@ -497,7 +530,7 @@ export default function ProfilePage() {
             <TouchableOpacity 
               style={styles.logoutButton} 
               onPress={handleLogout} 
-              disabled={signingOut}
+              disabled={signingOut || deletingAccount}
               activeOpacity={0.7}
             >
               {signingOut ? (
@@ -506,6 +539,22 @@ export default function ProfilePage() {
                 <View style={styles.logoutContent}>
                   <LogOut size={18} color={COLORS.danger} strokeWidth={2.2} />
                   <Text style={styles.logoutButtonText}><TranslatedText>Log Out</TranslatedText></Text>
+                </View>
+              )}
+            </TouchableOpacity>
+
+            <TouchableOpacity 
+              style={[styles.logoutButton, { marginTop: 10, borderColor: COLORS.danger }]} 
+              onPress={handleDeleteAccount} 
+              disabled={signingOut || deletingAccount}
+              activeOpacity={0.7}
+            >
+              {deletingAccount ? (
+                <ActivityIndicator size="small" color={COLORS.danger} />
+              ) : (
+                <View style={styles.logoutContent}>
+                  <Trash2 size={18} color={COLORS.danger} strokeWidth={2.2} />
+                  <Text style={styles.logoutButtonText}><TranslatedText>Delete Account</TranslatedText></Text>
                 </View>
               )}
             </TouchableOpacity>
