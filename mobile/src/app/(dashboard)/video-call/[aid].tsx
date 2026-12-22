@@ -50,6 +50,7 @@ export default function VideoCallPage() {
   const [remoteLeft, setRemoteLeft] = useState(false);
   const [ending, setEnding] = useState(false);
   const [elapsed, setElapsed] = useState(0);
+  const [permissionsReady, setPermissionsReady] = useState(Platform.OS !== 'android');
 
   const [LiveKitCall, setLiveKitCall] = useState<
     React.ComponentType<React.ComponentProps<typeof import('../../../components/LiveKitCall')['default']>> | null
@@ -140,7 +141,10 @@ export default function VideoCallPage() {
   }, [activeSession?.acceptedAt]);
 
   const requestMediaPermissions = useCallback(async () => {
-    if (Platform.OS !== 'android') return;
+    if (Platform.OS !== 'android') {
+      setPermissionsReady(true);
+      return;
+    }
     try {
       await PermissionsAndroid.requestMultiple([
         PermissionsAndroid.PERMISSIONS.CAMERA,
@@ -148,6 +152,8 @@ export default function VideoCallPage() {
       ]);
     } catch {
       // LiveKit reports real failures through onError.
+    } finally {
+      setPermissionsReady(true);
     }
   }, []);
 
@@ -237,21 +243,22 @@ export default function VideoCallPage() {
     <SafeAreaView style={styles.container}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.title}>Live Consultation</Text>
+          <Text style={styles.title}>{waiting ? 'Calling Doctor' : 'Live Consultation'}</Text>
           {currentSession?.peer?.name ? (
             <Text style={styles.subtitle}>{currentSession.peer.name}</Text>
           ) : null}
         </View>
         <View style={styles.headerRight}>
-          <Text style={styles.timer}>{formatDuration(elapsed)}</Text>
+          {activeSession ? <Text style={styles.timer}>{formatDuration(elapsed)}</Text> : null}
           <TouchableOpacity onPress={() => { void handleLeave(); }} style={styles.closeButton} disabled={ending}>
             <X size={16} color={COLORS.danger} />
-            <Text style={styles.closeText}>Leave</Text>
+            <Text style={styles.closeText}>{waiting ? 'Cancel' : 'Leave'}</Text>
           </TouchableOpacity>
         </View>
       </View>
 
-      {LiveKitCall && liveToken && serverUrl ? (
+      <View style={styles.stageContainer}>
+      {LiveKitCall && liveToken && serverUrl && permissionsReady ? (
         <LiveKitCall
           serverUrl={serverUrl}
           token={liveToken}
@@ -259,6 +266,7 @@ export default function VideoCallPage() {
           onDisconnected={handleDisconnected}
           onError={handleError}
           onRemoteLeft={() => setRemoteLeft(true)}
+          onHangUp={() => { void handleLeave(); }}
         />
       ) : null}
 
@@ -318,12 +326,14 @@ export default function VideoCallPage() {
           </TouchableOpacity>
         </View>
       ) : null}
+      </View>
     </SafeAreaView>
   );
 }
 
 const styles = StyleSheet.create({
   container: { flex: 1, backgroundColor: COLORS.background },
+  stageContainer: { flex: 1, position: 'relative' },
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',

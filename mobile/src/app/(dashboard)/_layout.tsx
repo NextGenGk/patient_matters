@@ -144,45 +144,7 @@ export default function DashboardLayout() {
       {/* AURASUTRA-REVIEWS:rate_doctor_route */}
       <Stack.Screen name="rate-doctor" options={{ title: 'Rate Doctor', headerShown: true }} />
       <Stack.Screen name="book-appointment" options={{ title: 'Book Appointment', headerShown: true }} />
-      <Stack.Screen
-        name="doctors"
-        options={{
-          title: 'Find Your Doctor',
-          headerShown: true,
-          headerRight: () => (
-            <View style={{ flexDirection: 'row', gap: 8, marginRight: 4 }}>
-              <TouchableOpacity
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.35)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: 'rgba(255,255,255,0.15)',
-                }}
-              >
-                <Search size={18} color="#ffffff" />
-              </TouchableOpacity>
-              <TouchableOpacity
-                style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: 18,
-                  borderWidth: 1,
-                  borderColor: 'rgba(255,255,255,0.35)',
-                  alignItems: 'center',
-                  justifyContent: 'center',
-                  backgroundColor: 'rgba(255,255,255,0.15)',
-                }}
-              >
-                <Filter size={18} color="#ffffff" />
-              </TouchableOpacity>
-            </View>
-          ),
-        }}
-      />
+      <Stack.Screen name="doctors" options={{ title: 'Find Your Doctor', headerShown: true }} />
       <Stack.Screen name="find-doctors" options={{ title: 'Find Doctors', headerShown: true }} />
       <Stack.Screen name="medications" options={{ title: 'Medications', headerShown: true }} />
       <Stack.Screen name="prescriptions" options={{ title: 'Prescriptions', headerShown: true }} />

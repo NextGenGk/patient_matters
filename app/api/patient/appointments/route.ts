@@ -57,7 +57,10 @@ export async function GET() {
                    r.updated_at as my_review_updated_at,
                    COALESCE(dqs.current_token, 0)::int as now_serving_token,
                    COALESCE(dqs.avg_consult_minutes, 15)::int as avg_consult_minutes,
-                   COALESCE(dqs.is_paused, false) as queue_paused,
+                    COALESCE(dqs.is_paused, false) as queue_paused,
+                    dqs.paused_at as queue_paused_at,
+                    dqs.queue_date as queue_date,
+
                    CASE
                      WHEN a.mode = 'offline' AND a.token_number IS NOT NULL AND a.status NOT IN ('completed', 'cancelled')
                      THEN (
@@ -79,6 +82,11 @@ export async function GET() {
             LEFT JOIN reviews r ON r.aid = a.aid
             LEFT JOIN doctor_queue_state dqs ON dqs.did = a.did AND dqs.queue_date = a.scheduled_date
             WHERE a.pid = ${pid}
+              AND EXISTS (
+                  SELECT 1 FROM doctors d
+                  JOIN users u ON u.uid = d.uid
+                  WHERE d.did = a.did
+              )
             ORDER BY
               CASE WHEN a.status NOT IN ('completed', 'cancelled') THEN 0 ELSE 1 END ASC,
               CASE WHEN a.status NOT IN ('completed', 'cancelled') THEN a.scheduled_date END ASC,
@@ -140,6 +148,8 @@ export async function GET() {
                 nowServingToken: Number(apt.now_serving_token || 0),
                 patientsAhead: Number(apt.patients_ahead || 0),
                 queuePaused: Boolean(apt.queue_paused),
+                queuePausedAt: apt.queue_paused_at || null,
+                queueDate: apt.queue_date || null,
                 estimatedStartAt: apt.estimated_start_at || null,
                 etaSource: apt.eta_source || 'auto',
                 cashCollectedAt: apt.cash_collected_at || null,

@@ -357,6 +357,7 @@ const isUpcoming = activeTab === 'upcoming';
     // Only completed consultations are reviewable, matching the server rule in
     // POST /api/patient/reviews.
     const isCompleted = apt.status === 'completed';
+    const queuePaused = Boolean(apt.queuePaused ?? apt.queue_paused);
     const chatArchived = Boolean(apt.chatArchived ?? apt.chat_archived);
     const myReview = apt.myReview || null;
     const myRating = myReview ? Number(myReview.rating) : null;
@@ -366,8 +367,8 @@ const isUpcoming = activeTab === 'upcoming';
     const spec = Array.isArray(apt.doctor?.specialization) ? apt.doctor.specialization.join(', ') : String(apt.doctor?.specialization || 'Specialist');
     const pic = apt.doctor?.user?.profileImageUrl || apt.doctor?.profile_image_url || apt.doctor?.profileImageUrl;
 
-    // In-clinic appointments get a directions link when the doctor pinned a location.
-    const clinicLocation = apt.mode === 'online' ? null : (apt.doctor?.clinicLocation ?? null);
+    // Show directions whenever the doctor has a pinned clinic location or address.
+    const clinicLocation = apt.doctor?.clinicLocation ?? null;
     const clinicAddress = String(apt.doctor?.clinicAddress || '');
 
     return (
@@ -422,10 +423,12 @@ const isUpcoming = activeTab === 'upcoming';
           </View>
         ) : null}
 
-        {clinicLocation && isUpcoming ? (
+        {(clinicLocation || clinicAddress) && isUpcoming ? (
           <TouchableOpacity
             style={styles.directionsButton}
-            onPress={() => { void openDirections(clinicLocation); }}
+            onPress={() => {
+              void openDirections(clinicLocation ?? { address: clinicAddress, label: docName });
+            }}
             activeOpacity={0.8}
           >
             <Navigation size={15} color="#FFFFFF" style={{ marginRight: 6 }} />
@@ -661,7 +664,7 @@ const styles = StyleSheet.create({
 
   clinicRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 0, marginBottom: 14 },
   clinicAddress: { flex: 1, fontSize: 12, color: COLORS.gray, fontFamily: FONTS.medium, lineHeight: 16 },
-  directionsButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: COLORS.primary, paddingHorizontal: 12, marginBottom: 4, justifyContent: 'center', borderRadius: 8, height: 36 },
+  directionsButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: COLORS.primary, paddingHorizontal: 12, marginBottom: 12, justifyContent: 'center', borderRadius: 8, height: 36 },
   directionsButtonText: { fontSize: 13, fontFamily: FONTS.semiBold, color: '#FFFFFF' },
   
   actionsRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' },

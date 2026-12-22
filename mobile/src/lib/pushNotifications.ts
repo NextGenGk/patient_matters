@@ -24,6 +24,45 @@ async function projectId(): Promise<string | undefined> {
   );
 }
 
+let foregroundHandlerInstalled = false;
+
+function ensureForegroundHandler(notifications: NotificationsModule): void {
+  if (foregroundHandlerInstalled) return;
+  foregroundHandlerInstalled = true;
+  notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldShowBanner: true,
+      shouldShowList: true,
+      shouldPlaySound: true,
+      shouldSetBadge: true,
+    }),
+  });
+}
+
+export async function showChatMessageNotification(input: {
+  aid: string;
+  title: string;
+  body: string;
+  url: string;
+}): Promise<void> {
+  const notifications = Notifications;
+  if (!notifications) return;
+  ensureForegroundHandler(notifications);
+  try {
+    await notifications.scheduleNotificationAsync({
+      content: {
+        title: input.title,
+        body: input.body,
+        sound: 'default',
+        data: { url: input.url, kind: 'chat', aid: input.aid },
+      },
+      trigger: null,
+    });
+  } catch (error) {
+    console.warn('[pushNotifications] chat notification display failed', error);
+  }
+}
+
 async function savePushToken(
   token: string,
   getToken: () => Promise<string | null>,
@@ -53,6 +92,7 @@ async function registerExpoToken(
 ): Promise<void> {
   const notifications = Notifications;
   if (!notifications || !Device.isDevice) return;
+  if (Platform.OS === 'android' && isExpoGo) return;
 
   // Expo Go on Android cannot issue remote push tokens (removed in SDK 53).
   if (Platform.OS === 'android' && isExpoGo) return;

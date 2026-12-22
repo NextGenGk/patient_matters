@@ -23,6 +23,7 @@ import { registerPushNotifications, subscribeToPushTokenChanges } from '../lib/p
 import { toMobileNotificationHref } from '../lib/notificationRoute';
 import { isExpoGo } from '../lib/notificationChannels';
 import { useVoiceSearchStore } from '../store/voiceSearchStore';
+import AnimatedSplash from '../components/AnimatedSplash';
 
 export { ErrorBoundary };
 
@@ -168,6 +169,7 @@ function GlobalStatusBar() {
 export default function RootLayout() {
   const [VoiceSearchDialog, setVoiceSearchDialog] = React.useState<React.ComponentType | null>(null);
   const voiceSearchVisible = useVoiceSearchStore((s) => s.visible);
+  const [splashDone, setSplashDone] = React.useState(Platform.OS === 'web');
   const [fontsLoaded, fontError] = useFonts({
     DMSans_400Regular,
     DMSans_500Medium,
@@ -216,6 +218,7 @@ export default function RootLayout() {
           <StatusBar barStyle="light-content" />
         )}
         <ActivityIndicator size="large" color="#048256" />
+        {!splashDone ? <AnimatedSplash onDone={() => setSplashDone(true)} /> : null}
       </View>
     );
   }
@@ -224,7 +227,7 @@ export default function RootLayout() {
     return (
       <SafeAreaProvider>
         <GlobalStatusBar />
-        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#f6f7f3', padding: 32 }}>
+        <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#ECFDF5', padding: 32 }}>
           <Text style={{ fontSize: 18, fontWeight: '700', color: '#0F172A', marginBottom: 8, textAlign: 'center' }}>
             Configuration Error
           </Text>
@@ -254,6 +257,7 @@ export default function RootLayout() {
         </ErrorBoundary>
         <GlobalStatusBar />
       </SafeAreaProvider>
+      {!splashDone ? <AnimatedSplash onDone={() => setSplashDone(true)} /> : null}
     </GestureHandlerRootView>
   );
 }

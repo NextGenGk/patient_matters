@@ -36,6 +36,7 @@ import {
 } from 'lucide-react-native';
 import { useAuthToken, usePatientIdentity } from '../../../hooks/stubs';
 import { fetchWithAuth } from '../../../lib/fetchWithAuth';
+import { showChatMessageNotification } from '../../../lib/pushNotifications';
 import { DoctorAvatar } from '../../../components/DoctorAvatar';
 import { useCall } from '../../../components/CallProvider';
 
@@ -76,7 +77,7 @@ interface ChatMessage {
   media_url?: string | null;
   created_at: string;
   read_at?: string | null;
-  status?: 'sending' | 'sent';
+  status?: 'sending' | 'sent' | 'failed';
 }
 
 export default function AppointmentChatScreen() {
@@ -106,6 +107,9 @@ export default function AppointmentChatScreen() {
   const [dismissedRequestId, setDismissedRequestId] = useState<string | null>(null);
 
   const currentMode: 'online' | 'offline' = (appointmentInfo?.mode === 'offline' || appointmentInfo?.mode === 'in_person') ? 'offline' : 'online';
+  const isVideoConsultation = Boolean(
+    appointmentInfo && (appointmentInfo.mode === 'online' || appointmentInfo.mode === 'video')
+  );
 
   const pendingDoctorRequest = React.useMemo(() => {
     if (dismissedRequestId) return null;
@@ -173,6 +177,8 @@ export default function AppointmentChatScreen() {
 
   const fetchMessages = useCallback(async (isInitial = false) => {
     if (!aid || !token) return;
+    if (fetchingRef.current) return;
+    fetchingRef.current = true;
     try {
       const res = await fetchWithAuth(`/api/appointments/${aid}/messages`, token);
       const data = await res.json();
@@ -192,11 +198,23 @@ export default function AppointmentChatScreen() {
       if (data?.success) {
         setChatArchived(false);
         const serverMessages: ChatMessage[] = data.messages || [];
+        const freshIncoming = isInitial
+          ? []
+          : serverMessages.filter(
+              (message) =>
+                message.sender_role !== 'patient' &&
+                !notifiedMessageIdsRef.current.has(String(message.message_id))
+            );
+        if (isInitial) {
+          for (const message of serverMessages) {
+            notifiedMessageIdsRef.current.add(String(message.message_id));
+          }
+        }
         setMessages((prev) => {
           // Keep optimistic messages that haven't been reconciled yet
           const pendingOptimistic = prev.filter(
             (p) =>
-              p.status === 'sending' &&
+              (p.status === 'sending' || p.status === 'failed') &&
               !serverMessages.some(
                 (s) =>
                   s.message_id === p.message_id ||
@@ -216,10 +234,20 @@ export default function AppointmentChatScreen() {
             `Chat will be unlocked as soon as the doctor confirms the appointment (Status: ${data.appointmentStatus}).`
           );
         }
+        for (const message of freshIncoming) {
+          notifiedMessageIdsRef.current.add(String(message.message_id));
+          void showChatMessageNotification({
+            aid: String(aid),
+            title: String(message.sender_name || 'New message'),
+            body: message.content ? message.content.slice(0, 140) : 'Sent an attachment',
+            url: `/chat/${aid}`,
+          });
+        }
       }
     } catch (err) {
       console.warn('Failed to fetch messages:', err);
     } finally {
+      fetchingRef.current = false;
       if (isInitial) setLoading(false);
     }
   }, [aid, token]);
@@ -271,14 +299,14 @@ export default function AppointmentChatScreen() {
         );
       } else {
         setMessages((prev) =>
-          prev.map((m) => (m.message_id === tempId ? { ...m, status: 'sent' } : m))
+          prev.map((m) => (m.message_id === tempId ? { ...m, status: 'failed' } : m))
         );
         void fetchMessages(false);
       }
     } catch (err) {
       console.warn('Failed to send message:', err);
       setMessages((prev) =>
-        prev.map((m) => (m.message_id === tempId ? { ...m, status: 'sent' } : m))
+        prev.map((m) => (m.message_id === tempId ? { ...m, status: 'failed' } : m))
       );
     } finally {
       requestAnimationFrame(() => {
@@ -287,8 +315,17 @@ export default function AppointmentChatScreen() {
     }
   };
 
+  const handleRetry = (message: ChatMessage) => {
+    setMessages((prev) => prev.filter((m) => m.message_id !== message.message_id));
+    void handleSend(message.content);
+  };
+
   const handleStartCall = async () => {
     if (!aid || startingCall) return;
+    if (!isVideoConsultation) {
+      Alert.alert('Video consultation required', 'Switch this appointment to Online Video first.');
+      return;
+    }
     if (session?.aid === aid && session.status === 'active') {
       router.push(`/video-call/${aid}`);
       return;
@@ -390,10 +427,15 @@ export default function AppointmentChatScreen() {
             >
               {formattedTime}
             </Text>
+            {item.status === 'failed' && (
+              <TouchableOpacity onPress={() => handleRetry(item)} activeOpacity={0.7}>
+                <Text style={[styles.bubbleTime, styles.retryText]}>Not sent · Tap to retry</Text>
+              </TouchableOpacity>
+            )}
             {isPatient && (
               <CheckCheck
                 size={14}
-                color={item.read_at ? '#38BDF8' : 'rgba(255,255,255,0.7)'}
+                color={item.status === 'failed' ? '#FCA5A5' : item.read_at ? '#38BDF8' : 'rgba(255,255,255,0.7)'}
                 style={{
                   marginLeft: 4,
                   opacity: item.status === 'sending' ? 0.5 : 1,
@@ -463,17 +505,24 @@ export default function AppointmentChatScreen() {
           style={[styles.callActionButton, (startingCall || chatArchived) && { opacity: 0.5 }]}
           onPress={() => {
             if (chatArchived) return;
-            setModeStep('menu');
+            if (!isVideoConsultation) {
+              setModeTarget('online');
+              setModeStep('confirm_mode');
+            } else {
+              setModeStep('menu');
+            }
             setIsCallSheetVisible(true);
           }}
           activeOpacity={0.8}
-          accessibilityLabel="Consultation and Call Options"
+          accessibilityLabel={isVideoConsultation ? 'Consultation and Call Options' : 'Switch to Video Consultation'}
           disabled={startingCall || chatArchived}
         >
           {startingCall ? (
             <ActivityIndicator size="small" color="#FFFFFF" />
-          ) : (
+          ) : isVideoConsultation ? (
             <Phone size={16} color="#FFFFFF" />
+          ) : (
+            <RefreshCw size={16} color="#FFFFFF" />
           )}
           <Text style={styles.callActionText}>
             {Boolean(aid && session?.aid === aid && session?.status === 'active') ? 'Rejoin' : 'Call'}
@@ -691,20 +740,14 @@ export default function AppointmentChatScreen() {
                       </View>
                     </View>
 
-                    {/* Option 1: Call Doctor */}
-                    <TouchableOpacity
-                      style={styles.rapidoOptionCard}
-                      onPress={() => {
-                        setIsCallSheetVisible(false);
-                        void handleStartCall();
-                      }}
-                      activeOpacity={0.7}
-                    >
-                      <View
-                        style={[
-                          styles.rapidoOptionIconCircle,
-                          { backgroundColor: COLORS.primaryLight },
-                        ]}
+                    {isVideoConsultation ? (
+                      <TouchableOpacity
+                        style={styles.rapidoOptionCard}
+                        onPress={() => {
+                          setIsCallSheetVisible(false);
+                          void handleStartCall();
+                        }}
+                        activeOpacity={0.7}
                       >
                         <Video size={20} color={COLORS.primary} />
                       </View>
@@ -1065,6 +1108,10 @@ const styles = StyleSheet.create({
   },
   bubbleTimeDoctor: {
     color: COLORS.gray,
+  },
+  retryText: {
+    color: '#FCA5A5',
+    marginRight: 6,
   },
   quickTagsContainer: {
     paddingVertical: 8,
