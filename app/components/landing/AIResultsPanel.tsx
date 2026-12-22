@@ -78,7 +78,11 @@ export default function AIResultsPanel({
     }
   };
 
+  const feeFetchedRef = React.useRef(false);
+
   useEffect(() => {
+    if (doctors.length === 0 || feeFetchedRef.current) return;
+    feeFetchedRef.current = true;
     async function fetchPlatformFee() {
       try {
         const response = await fetch("/api/platform-fee");
@@ -91,7 +95,7 @@ export default function AIResultsPanel({
       }
     }
     fetchPlatformFee();
-  }, []);
+  }, [doctors.length]);
 
   useEffect(() => {
     if (isSearching) {

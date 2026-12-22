@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useTranslation } from '@/app/hooks/useTranslation';
 
 const panels = [0, 1, 2, 3, 4];
 
@@ -14,7 +13,6 @@ const panelTransition = {
 export default function Preloader() {
   const [mounted, setMounted] = useState(false);
   const [visible, setVisible] = useState(false);
-  const { text: portalLabel } = useTranslation('Patient Portal');
 
   useEffect(() => {
     setMounted(true);
@@ -134,17 +132,6 @@ export default function Preloader() {
                     transform: 'translateX(2px)', // Visual centering adjustment
                   }}
                 />
-                
-                <div style={{ 
-                  fontSize: '11px', 
-                  color: 'var(--outline)', 
-                  letterSpacing: '5px', 
-                  textTransform: 'uppercase',
-                  fontWeight: 500,
-                  opacity: 0.7
-                }}>
-                  {portalLabel}
-                </div>
               </motion.div>
 
             </motion.div>

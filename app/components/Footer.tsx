@@ -97,13 +97,16 @@ export default function Footer() {
             rel="noopener noreferrer"
             className="text-white font-semibold hover:underline underline-offset-2"
           >
-            FrequnSync
+            FrequnSync Genz
           </a>{" "}
           Product. All rights reserved.
         </>
       }
       legal={[
-        { label: "Privacy", href: "/privacy-policy" },
+        { label: "Patient Privacy", href: "/privacy-policy" },
+        { label: "Doctor Privacy", href: "/doctor/privacy-policy" },
+        { label: "Delete Account", href: "/delete-account" },
+        { label: "Doctor Deletion", href: "/doctor/delete-account" },
         { label: "Terms", href: "/terms-and-conditions" },
         { label: "Refunds", href: "/refund-policy" },
         { label: "Disclaimer", href: "/disclaimer" },

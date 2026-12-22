@@ -141,7 +141,7 @@ export default function VisionContent() {
           <div className="max-w-4xl mx-auto text-center">
             <motion.div {...fadeUp(0.1)} className="flex flex-wrap items-center justify-center gap-2.5 mb-6">
               <span className="pill-badge border border-sage-200 bg-white/80 backdrop-blur-sm text-forest-700 text-xs font-bold">
-                Powered by FrequnSync
+                Powered by FrequnSync Genz
               </span>
               <span className="pill-badge border border-sage-200 bg-white/80 backdrop-blur-sm text-forest-700 text-xs font-bold">
                 Udyam MSME Registered
@@ -239,7 +239,7 @@ export default function VisionContent() {
           <motion.span className="pill-badge mb-4 inline-block" {...fadeUp(0)}>WHO WE ARE</motion.span>
           <motion.p className="body-lg text-forest-700/80 leading-relaxed mb-8" {...fadeUp(0.1)}>
             AuraSutra is a healthcare technology initiative by{' '}
-            <strong className="text-forest-900">FrequnSync</strong> established in{' '}
+            <strong className="text-forest-900">FrequnSync Genz</strong> established in{' '}
             <strong className="text-forest-900">2026</strong> and registered under{' '}
             <strong className="text-forest-900">Udyam MSME</strong> Government of India.
           </motion.p>
@@ -628,7 +628,7 @@ export default function VisionContent() {
           </motion.div>
 
           <motion.div className="mt-12 flex flex-wrap items-center justify-center gap-3" {...fadeUp(0.35)}>
-            <span className="pill-badge">AuraSutra by FrequnSync</span>
+            <span className="pill-badge">AuraSutra by FrequnSync Genz</span>
             <span className="pill-badge">Est. 2026</span>
             <span className="pill-badge">Udyam MSME</span>
           </motion.div>

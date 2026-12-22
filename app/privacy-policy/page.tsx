@@ -90,6 +90,14 @@ export default function PrivacyPolicyPage() {
           <p className="text-sm sm:text-base font-medium text-forest-700/80">
             Last updated on 22-12-2026
           </p>
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3">
+            <ActionButton href="/doctor/privacy-policy" size="sm">
+              Doctor Privacy Policy
+            </ActionButton>
+            <ActionButton href="/delete-account" variant="secondary" size="sm">
+              Account Deletion
+            </ActionButton>
+          </div>
         </div>
       </section>
 

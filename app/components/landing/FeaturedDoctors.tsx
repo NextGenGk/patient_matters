@@ -12,7 +12,11 @@ export default function FeaturedDoctors({ isAuthenticated: _isAuthenticated }: {
   const [sustainedCard, setSustainedCard] = useState<string | null>(null);
   const [platformFee, setPlatformFee] = useState<number>(PLATFORM_FEE);
 
+  const feeFetchedRef = React.useRef(false);
+
   useEffect(() => {
+    if (!sustainedCard || feeFetchedRef.current) return;
+    feeFetchedRef.current = true;
     async function fetchPlatformFee() {
       try {
         const response = await fetch('/api/platform-fee');
@@ -25,7 +29,7 @@ export default function FeaturedDoctors({ isAuthenticated: _isAuthenticated }: {
       }
     }
     fetchPlatformFee();
-  }, []);
+  }, [sustainedCard]);
 
   // Filter logic
   const filteredDoctors = FEATURED_DOCTORS.filter(doc => {

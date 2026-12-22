@@ -52,9 +52,15 @@ export default function DeleteAccountPage() {
         </p>
       </section>
 
-      <div className="mt-8 text-sm">
+      <div className="mt-8 flex flex-wrap items-center gap-4 text-sm">
         <Link href="/privacy-policy" className="font-medium text-emerald-700 underline">
-          View Privacy Policy
+          View Patient Privacy Policy
+        </Link>
+        <Link
+          href="/doctor/delete-account"
+          className="inline-flex items-center rounded-full border border-emerald-700/30 bg-emerald-50 px-4 py-1.5 font-semibold text-emerald-800 hover:bg-emerald-100"
+        >
+          Are you a Doctor? Go to Doctor Account Deletion
         </Link>
       </div>
     </main>
