@@ -1,13 +1,18 @@
 import { Platform } from 'react-native';
+import { isRunningInExpoGo } from 'expo';
 
 type NotificationsModule = typeof import('expo-notifications');
 
 export const PUSH_CHANNEL_ID = 'patient-updates-v2';
 
+// SDK 57: push notifications are unavailable in Expo Go on Android, and the
+// native channel APIs crash there. `isRunningInExpoGo()` is the supported check.
+export const isExpoGo = Platform.OS !== 'web' && isRunningInExpoGo();
+
 const LEGACY_PUSH_CHANNEL_IDS = ['patient-updates'];
 
 export async function ensurePushChannel(notifications: NotificationsModule): Promise<void> {
-  if (Platform.OS !== 'android') return;
+  if (Platform.OS !== 'android' || isExpoGo) return;
 
   await notifications.setNotificationChannelAsync(PUSH_CHANNEL_ID, {
     name: 'Patient Updates',

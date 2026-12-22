@@ -241,7 +241,7 @@ export async function POST(
       const senderImage = senderRole === 'doctor' ? appointment.doctor_image : appointment.patient_image;
 
       if (recipientUid && newMessage?.message_id) {
-        await notifyOnce({
+        void notifyOnce({
           uid: recipientUid,
           title: `New Message from ${senderName}`,
           body: content ? content.slice(0, 140) : 'Sent an attachment',
@@ -268,10 +268,12 @@ export async function POST(
             media_url: mediaUrl,
             push_channel: recipientIsDoctor ? DOCTOR_PUSH_CHANNEL : PATIENT_PUSH_CHANNEL,
           },
+        }).catch((notifErr) => {
+          console.error('[messages] chat notification failed:', notifErr);
         });
       }
     } catch (notifErr) {
-      console.error('[messages] chat notification failed:', notifErr);
+      console.error('[messages] chat notification setup failed:', notifErr);
     }
 
     return NextResponse.json({

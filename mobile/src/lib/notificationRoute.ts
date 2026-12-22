@@ -7,6 +7,17 @@ export function toMobileNotificationHref(
   url?: string | null,
   data?: Record<string, any> | null,
 ): Href | null {
+  // Chat deep links must win over generic type routing: mode-change requests
+  // are `appointment` notifications whose confirmation UI lives in chat.
+  const chatAidFromUrl = typeof url === 'string'
+    ? url.match(/\/chat\/([^/?]+)/)?.[1]
+    : null;
+  if (chatAidFromUrl || data?.kind === 'chat' || data?.kind === 'mode_change_request') {
+    const aid = chatAidFromUrl || data?.aid || data?.appointment_id;
+    if (aid) return `/chat/${decodeURIComponent(String(aid))}` as Href;
+    return '/(dashboard)/notifications' as Href;
+  }
+
   if (data?.type === 'video_call' && data?.aid) {
     return `/video-call/${data.aid}` as Href;
   }

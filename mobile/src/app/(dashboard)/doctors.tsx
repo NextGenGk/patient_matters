@@ -1,12 +1,12 @@
-import React, { useState, useEffect, useCallback } from 'react';
-import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, ImageBackground, Image , RefreshControl } from 'react-native';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
+import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, ImageBackground, Image, RefreshControl } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Search, Mic, Sparkles, ArrowRight, Plus, MapPin } from 'lucide-react-native';
+import { Search, Mic, Sparkles, ArrowRight, Plus, MapPin, Filter } from 'lucide-react-native';
 import { fetchWithAuth } from '../../lib/fetchWithAuth';
 import { normalizeDoctorList, cleanDoctorList, MIN_SYMPTOM_LENGTH } from '../../lib/doctorList';
 import { getPatientLocation, sortDoctorsByLocation, type PatientCoords } from '../../lib/locationSearch';
 import { useAuthToken } from '../../hooks/stubs';
-import { useRouter } from 'expo-router';
+import { useRouter, Stack } from 'expo-router';
 import { FONTS } from '../../constants/theme';
 import { DoctorProfileModal } from '../../components/DoctorProfileModal';
 import { DoctorResultCard } from '../../components/DoctorResultCard';
@@ -15,12 +15,17 @@ import { useVoiceSearchStore } from '../../store/voiceSearchStore';
 export default function DoctorsPage() {
   const router = useRouter();
   const insets = useSafeAreaInsets();
+  const scrollViewRef = useRef<ScrollView>(null);
+  const searchInputRef = useRef<TextInput>(null);
   const token = useAuthToken();
   const openVoiceSearch = useVoiceSearchStore((state) => state.open);
   const [searchQuery, setSearchQuery] = useState('');
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [doctors, setDoctors] = useState<any[]>([]);
+  const [aiDoctors, setAiDoctors] = useState<any[]>([]);
+  const [selectedSpec, setSelectedSpec] = useState('all');
+  const [showFilters, setShowFilters] = useState(false);
   const [error, setError] = useState('');
   
   const [selectedDoctor, setSelectedDoctor] = useState<any | null>(null);
@@ -52,7 +57,22 @@ export default function DoctorsPage() {
 
       if (list) {
         const cleaned = cleanDoctorList(list);
-        setDoctors(coords ? sortDoctorsByLocation(cleaned, coords) : cleaned);
+        if (coords) {
+          setDoctors(sortDoctorsByLocation(cleaned, coords));
+        } else {
+          cleaned.sort((a: any, b: any) => {
+            const ra = a?.avg_rating ?? a?.avgRating ?? a?.averageRating ?? null;
+            const rb = b?.avg_rating ?? b?.avgRating ?? b?.averageRating ?? null;
+            const na = ra != null && Number.isFinite(Number(ra)) ? Number(ra) : null;
+            const nb = rb != null && Number.isFinite(Number(rb)) ? Number(rb) : null;
+            if (na == null && nb == null) return 0;
+            if (na == null) return 1;
+            if (nb == null) return -1;
+            if (nb !== na) return nb - na;
+            return (Number(b?.total_reviews ?? b?.totalReviews ?? 0) || 0) - (Number(a?.total_reviews ?? a?.totalReviews ?? 0) || 0);
+          });
+          setDoctors(cleaned);
+        }
         setListSource('all');
       } else if (data?.error) {
         setError(data.error);
@@ -146,7 +166,7 @@ export default function DoctorsPage() {
         return;
       }
 
-      setDoctors(matches);
+      setAiDoctors(matches);
       setAiCount(matches.length);
       setListSource('ai');
     } catch (err) {
@@ -157,9 +177,29 @@ export default function DoctorsPage() {
     }
   }, [token]);
 
+  const allSpecs = useMemo(() => {
+    const set = new Set<string>();
+    for (const d of doctors) {
+      if (Array.isArray(d?.specialization)) {
+        d.specialization.forEach((s: any) => s && set.add(String(s)));
+      } else if (typeof d?.specialization === 'string' && d.specialization) {
+        set.add(d.specialization);
+      }
+    }
+    return Array.from(set).sort();
+  }, [doctors]);
+
   // Only filters the directory listing. When AI results are on screen the list is already the
   // result set, so filtering it again by a symptom phrase would empty it.
-  const filteredDoctors = listSource === 'ai' ? doctors : doctors.filter(doctor => {
+  const filteredDoctors = listSource === 'ai' ? aiDoctors : doctors.filter(doctor => {
+    if (selectedSpec !== 'all') {
+      const specs = Array.isArray(doctor.specialization)
+        ? doctor.specialization.map(String)
+        : doctor.specialization
+          ? [String(doctor.specialization)]
+          : [];
+      if (!specs.includes(selectedSpec)) return false;
+    }
     if (!searchQuery) return true;
     const query = searchQuery.toLowerCase();
     const nameMatch = String(doctor.user?.name || doctor.name || '').toLowerCase().includes(query);
@@ -179,9 +219,46 @@ export default function DoctorsPage() {
     setSearchError('');
   }, []);
 
+  const toggleFilters = useCallback(() => {
+    setShowFilters((prev) => {
+      const next = !prev;
+      if (next) {
+        requestAnimationFrame(() => scrollViewRef.current?.scrollTo({ y: 0, animated: true }));
+      }
+      return next;
+    });
+  }, []);
+
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
+      <Stack.Screen
+        options={{
+          title: 'Find Your Doctor',
+          headerRight: () => (
+            <View style={{ flexDirection: 'row', gap: 8, marginRight: 4 }}>
+              <TouchableOpacity
+                onPress={() => {
+                  scrollViewRef.current?.scrollTo({ y: 0, animated: true });
+                  requestAnimationFrame(() => searchInputRef.current?.focus());
+                }}
+                style={styles.headerActionBtn}
+                accessibilityLabel="Focus search"
+              >
+                <Search size={18} color="#ffffff" />
+              </TouchableOpacity>
+              <TouchableOpacity
+                onPress={toggleFilters}
+                style={[styles.headerActionBtn, showFilters && styles.headerActionBtnActive]}
+                accessibilityLabel={showFilters ? 'Hide filters' : 'Show filters'}
+              >
+                <Filter size={18} color={showFilters ? '#048256' : '#ffffff'} />
+              </TouchableOpacity>
+            </View>
+          ),
+        }}
+      />
       <ScrollView 
+        ref={scrollViewRef}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(120, 96 + insets.bottom) }]}
         refreshControl={
           <RefreshControl 
@@ -231,8 +308,22 @@ export default function DoctorsPage() {
             ever rendered, so typing did nothing at all. */}
         <View style={styles.searchBar}>
           <View style={styles.searchInputRow}>
-            <Search size={20} color="#6b7280" style={styles.searchInputIcon} />
+            <TouchableOpacity
+              onPress={() => {
+                if (searchQuery.trim().length > 0) {
+                  void runAiSearch(searchQuery);
+                } else {
+                  searchInputRef.current?.focus();
+                }
+              }}
+              disabled={isAiSearching}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}
+              accessibilityLabel="Search doctors"
+            >
+              <Search size={20} color="#048256" style={styles.searchInputIcon} />
+            </TouchableOpacity>
             <TextInput
+              ref={searchInputRef}
               style={styles.searchTextInput}
               placeholder="Search doctor or symptoms..."
               placeholderTextColor="#9ca3af"
@@ -277,6 +368,25 @@ export default function DoctorsPage() {
               <Mic size={20} color="#030315" />
             </TouchableOpacity>
           </View>
+
+          {showFilters && allSpecs.length > 0 ? (
+            <View style={styles.filtersBox}>
+              <Text style={styles.filterLabel}>Speciality</Text>
+              <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.horizontalChipRow}>
+                {['all', ...allSpecs].map((spec) => (
+                  <TouchableOpacity
+                    key={spec}
+                    style={[styles.filterChip, selectedSpec === spec && styles.filterChipActive]}
+                    onPress={() => setSelectedSpec(spec)}
+                  >
+                    <Text style={[styles.filterChipText, selectedSpec === spec && styles.filterChipTextActive]}>
+                      {spec === 'all' ? 'All' : spec}
+                    </Text>
+                  </TouchableOpacity>
+                ))}
+              </ScrollView>
+            </View>
+          ) : null}
 
           {searchError ? <Text style={styles.inlineError}>{searchError}</Text> : null}
         </View>
@@ -473,6 +583,55 @@ const styles = StyleSheet.create({
     width: 155,
     height: 175,
     zIndex: 2,
+  },
+  headerActionBtn: {
+    width: 36,
+    height: 36,
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: 'rgba(255,255,255,0.35)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: 'rgba(255,255,255,0.15)',
+  },
+  headerActionBtnActive: {
+    backgroundColor: '#ffffff',
+    borderColor: '#ffffff',
+  },
+  filtersBox: {
+    marginTop: 10,
+    backgroundColor: '#ffffff',
+    borderRadius: 12,
+    padding: 12,
+    borderWidth: 1,
+    borderColor: '#e5e7eb',
+  },
+  filterLabel: {
+    fontSize: 12,
+    fontFamily: FONTS.bold,
+    color: '#374151',
+    marginBottom: 8,
+  },
+  horizontalChipRow: {
+    gap: 8,
+  },
+  filterChip: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 10,
+    backgroundColor: '#f3f4f6',
+  },
+  filterChipActive: {
+    backgroundColor: '#048256',
+  },
+  filterChipText: {
+    fontSize: 12,
+    fontFamily: FONTS.medium,
+    color: '#111827',
+  },
+  filterChipTextActive: {
+    color: '#ffffff',
+    fontFamily: FONTS.bold,
   },
 });
 

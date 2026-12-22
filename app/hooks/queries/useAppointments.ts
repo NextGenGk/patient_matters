@@ -45,6 +45,7 @@ export function useAppointments(
       return (data.appointments || []) as Appointment[];
     },
     staleTime: 30_000,
+    refetchInterval: 15_000,
     enabled: !!uid && !!token,
   });
 }

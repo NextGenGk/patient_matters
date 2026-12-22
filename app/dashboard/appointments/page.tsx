@@ -198,7 +198,10 @@ export default function AppointmentsPage() {
   const year = viewDate.getFullYear();
 
   function canJoinCall(apt: any): boolean {
-    return Boolean(apt.callAvailable ?? (apt.status === 'in_progress' && apt.mode === 'online'));
+    const isVideoMode = apt.mode === 'online' || apt.mode === 'video';
+    return isVideoMode && Boolean(
+      apt.callAvailable ?? (apt.status === 'in_progress' && isVideoMode)
+    );
   }
 
   // Helper: parse appointment datetime
@@ -934,6 +937,15 @@ export default function AppointmentsPage() {
                   </div>
                 )}
               </div>
+
+              {selectedAppointment.queuePaused &&
+                selectedAppointment.mode !== 'offline' &&
+                selectedAppointment.status !== 'cancelled' &&
+                selectedAppointment.status !== 'completed' && (
+                  <div className="mb-4 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2 text-xs font-semibold text-amber-800">
+                    <TranslatedText>Doctor has paused the queue for today — ETA may change.</TranslatedText>
+                  </div>
+                )}
 
               {/* In-Clinic Queue Status Card */}
               {selectedAppointment.mode === 'offline' && selectedAppointment.status !== 'cancelled' && selectedAppointment.status !== 'completed' && (

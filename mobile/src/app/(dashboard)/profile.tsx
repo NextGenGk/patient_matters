@@ -5,7 +5,7 @@ import * as WebBrowser from 'expo-web-browser';
 import { User, Camera, ChevronRight, X, Globe, Check, LogOut, Info, Lock, FileText, RotateCcw, ShieldAlert, Mail, ExternalLink } from 'lucide-react-native';
 import { Stack, useRouter } from 'expo-router';
 import { fetchWithAuth } from '../../lib/fetchWithAuth';
-import { registerPushNotifications } from '../../lib/pushNotifications';
+import { registerPushNotifications, unregisterPushNotifications } from '../../lib/pushNotifications';
 import { useAuthToken, usePatientIdentity } from '../../hooks/stubs';
 import { TranslatedText } from '../../components/TranslatedText';
 import { useLanguage } from '../../lib/LanguageContext';
@@ -161,6 +161,7 @@ export default function ProfilePage() {
   const performLogout = async () => {
     setSigningOut(true);
     try {
+      await unregisterPushNotifications(getToken);
       await signOut();
       router.replace('/sign-in');
     } catch {

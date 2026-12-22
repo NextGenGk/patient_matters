@@ -43,17 +43,87 @@ export async function PATCH(request: NextRequest, { params }: { params: { aid: s
             durationMinutes = Math.min(1440, Math.max(0, Math.round(rawMinutes)));
         }
 
-        const [data] = await sql`
-            UPDATE appointments
-            SET status = 'cancelled',
-                cancelled_at = ${endedAt},
-                cancelled_by = ${identity.data.pid},
-                call_ended_at = ${endedAt},
-                duration_minutes = COALESCE(${durationMinutes}, duration_minutes),
-                call_duration_minutes = COALESCE(${durationMinutes}, call_duration_minutes)
-            WHERE aid = ${aid}
-            RETURNING *
-        `;
+        const [data] = await sql.begin(async (tx: any) => {
+            const [cancelledRow] = await tx`
+                UPDATE appointments
+                SET status = 'cancelled',
+                    cancelled_at = ${endedAt},
+                    cancelled_by = ${identity.data.pid},
+                    call_ended_at = ${endedAt},
+                    duration_minutes = COALESCE(${durationMinutes}, duration_minutes),
+                    call_duration_minutes = COALESCE(${durationMinutes}, call_duration_minutes),
+                    queue_status = CASE WHEN mode = 'offline' THEN 'cancelled' ELSE queue_status END,
+                    queue_position = CASE WHEN mode = 'offline' THEN NULL ELSE queue_position END,
+                    queue_order = CASE WHEN mode = 'offline' THEN NULL ELSE queue_order END,
+                    updated_at = NOW()
+                WHERE aid = ${aid}
+                RETURNING *
+            `;
+
+            if (cancelledRow?.mode === 'offline' && cancelledRow?.did && cancelledRow?.scheduled_date) {
+                const schedDate = cancelledRow.scheduled_date instanceof Date
+                    ? cancelledRow.scheduled_date.toISOString().slice(0, 10)
+                    : String(cancelledRow.scheduled_date).slice(0, 10);
+
+                const [qState] = await tx`
+                    SELECT avg_consult_minutes
+                    FROM doctor_queue_state
+                    WHERE did = ${cancelledRow.did} AND queue_date = ${schedDate}::date
+                    LIMIT 1
+                `;
+                const avgMins = Math.max(5, Number(qState?.avg_consult_minutes || 15));
+
+                const waiting = await tx`
+                    SELECT aid, COALESCE(eta_source, 'auto') AS eta_source
+                    FROM appointments
+                    WHERE did = ${cancelledRow.did}
+                      AND scheduled_date = ${schedDate}::date
+                      AND mode = 'offline'
+                      AND status NOT IN ('completed', 'cancelled')
+                      AND COALESCE(queue_status, 'waiting') IN ('waiting', 'called')
+                      AND token_number IS NOT NULL
+                    ORDER BY COALESCE(queue_order, token_number) ASC, token_number ASC, scheduled_time ASC
+                `;
+
+                for (let i = 0; i < waiting.length; i++) {
+                    const row = waiting[i];
+                    const waitMins = i * avgMins;
+                    const estIso = new Date(Date.now() + waitMins * 60_000).toISOString();
+                    if (row.eta_source === 'manual') {
+                        await tx`
+                            UPDATE appointments
+                            SET queue_position = ${i + 1}, queue_order = ${i + 1}, updated_at = NOW()
+                            WHERE aid = ${row.aid}
+                        `;
+                    } else {
+                        await tx`
+                            UPDATE appointments
+                            SET queue_position = ${i + 1},
+                                queue_order = ${i + 1},
+                                estimated_wait_minutes = ${waitMins},
+                                estimated_start_at = ${estIso},
+                                updated_at = NOW()
+                            WHERE aid = ${row.aid}
+                        `;
+                    }
+                }
+
+                await tx`
+                    INSERT INTO queue_audit_logs (did, aid, actor_uid, actor_role, action, previous_value, new_value)
+                    SELECT
+                        ${cancelledRow.did},
+                        ${aid},
+                        ${identity.data.uid},
+                        'patient',
+                        'token_cancelled',
+                        ${JSON.stringify({ token_number: cancelledRow.token_number })}::jsonb,
+                        ${JSON.stringify({ queue_status: 'cancelled' })}::jsonb
+                    WHERE EXISTS (SELECT 1 FROM doctors WHERE did = ${cancelledRow.did})
+                `;
+            }
+
+            return [cancelledRow];
+        });
 
         // Notify doctor if payment was already made
         const isPaid = data.payment_status === 'paid' || data.payment_status === 'completed';

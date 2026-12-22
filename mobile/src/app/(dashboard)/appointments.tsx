@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react';
-import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, TextInput, Linking, RefreshControl } from 'react-native';
+import { View, Text, ScrollView, StyleSheet, TouchableOpacity, ActivityIndicator, Alert, TextInput, RefreshControl, AppState } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Calendar as CalendarIcon, Video, MapPin, Clock, History, Hourglass, Ban, AlertCircle, RefreshCw, Navigation, Star, MessageSquare } from 'lucide-react-native';
 import { fetchWithAuth } from '../../lib/fetchWithAuth';
@@ -9,6 +9,8 @@ import { useAuthToken, usePatientIdentity } from '../../hooks/stubs';
 import { useRouter, useFocusEffect, Stack } from 'expo-router';
 import { useNotification } from '../../lib/NotificationContext';
 import { useCall } from '../../components/CallProvider';
+import { useAppointmentStore } from '../../store/appointmentStore';
+import { openClinicDirections } from '../../lib/upcomingAppointment';
 
 const COLORS = {
   primary: '#048256',
@@ -43,6 +45,119 @@ function formatTime(timeStr: any): string {
   return `${hours}:${minutes} ${ampm}`;
 }
 
+function formatTokenBadge(n: any): string {
+  if (n == null || !Number.isFinite(Number(n))) return '---';
+  return String(Number(n)).padStart(3, '0');
+}
+
+function formatLocalCountdown(targetIso: string | null | undefined, nowMs: number): { label: string; expired: boolean } {
+  if (!targetIso) return { label: 'Calculating...', expired: false };
+  const targetMs = new Date(targetIso).getTime();
+  if (!Number.isFinite(targetMs)) return { label: 'Calculating...', expired: false };
+  const diffSec = Math.floor((targetMs - nowMs) / 1000);
+  if (diffSec <= 0) return { label: 'Due now · Be at clinic', expired: true };
+  const hrs = Math.floor(diffSec / 3600);
+  const mins = Math.floor((diffSec % 3600) / 60);
+  const secs = diffSec % 60;
+  if (hrs > 0) return { label: `${hrs}h ${String(mins).padStart(2, '0')}m ${String(secs).padStart(2, '0')}s`, expired: false };
+  return { label: `${mins}m ${String(secs).padStart(2, '0')}s`, expired: false };
+}
+
+function MobileOfflineTokenCard({ apt, nowMs }: { apt: any; nowMs: number }) {
+  const tokenNum = apt.tokenNumber ?? apt.token_number;
+  const hasToken = tokenNum != null;
+  const ahead = Math.max(0, Number(apt.patientsAhead ?? apt.patients_ahead ?? 0));
+  const pos = apt.queuePosition ?? apt.queue_position ?? (hasToken ? ahead + 1 : null);
+  const estStart = apt.estimatedStartAt ?? apt.estimated_start_at;
+  const queuePaused = Boolean(apt.queuePaused ?? apt.queue_paused);
+  const qStatus = apt.queueStatus ?? apt.queue_status ?? (hasToken ? 'waiting' : 'pending_acceptance');
+  const payMethod = apt.paymentMethod ?? apt.payment_method ?? 'online';
+  const payStatus = apt.paymentStatus ?? apt.payment_status ?? 'pending';
+  const isPaid = payStatus === 'paid' || payStatus === 'completed';
+  const isCash = payMethod === 'cash' || payStatus === 'pay_at_clinic';
+  const countdown = formatLocalCountdown(estStart, nowMs);
+
+  return (
+    <View style={styles.tokenCard}>
+      <View style={styles.tokenCardHeader}>
+        <View style={styles.tokenTitleRow}>
+          <Text style={[styles.tokenNumberText, !hasToken && { fontSize: 16 }]}>
+            {hasToken ? `Token ${formatTokenBadge(tokenNum)}` : 'Awaiting Acceptance'}
+          </Text>
+          {qStatus === 'called' ? (
+            <View style={styles.turnBadge}>
+              <Text style={styles.turnBadgeText}>Your Turn</Text>
+            </View>
+          ) : queuePaused ? (
+            <View style={styles.pausedBadge}>
+              <Text style={styles.pausedBadgeText}>Paused</Text>
+            </View>
+          ) : null}
+        </View>
+        <Text style={styles.tokenPaymentText}>
+          {isCash ? 'Pay at Clinic' : 'Online'} ·{' '}
+          <Text style={{ color: isPaid ? COLORS.primary : '#B45309' }}>
+            {isPaid ? 'Paid' : 'Pending'}
+          </Text>
+        </Text>
+      </View>
+
+      {queuePaused && (
+        <Text style={styles.pausedBannerText}>
+          Queue paused by doctor — ETA may change.
+        </Text>
+      )}
+
+      {!hasToken ? (
+        <Text style={styles.tokenPendingText}>
+          Token &amp; ETA will be assigned once the doctor accepts.
+        </Text>
+      ) : (
+        <View style={styles.tokenGrid}>
+          <View style={styles.tokenStatCol}>
+            <Text style={styles.tokenStatLabel}>Est. Arrival</Text>
+            <Text style={styles.tokenStatVal}>
+              {estStart
+                ? new Date(estStart).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })
+                : '—'}
+            </Text>
+            {(apt.etaSource ?? apt.eta_source) === 'manual' && (
+              <Text style={styles.manualEtaTag}>Updated</Text>
+            )}
+          </View>
+
+          <View style={styles.tokenStatDivider} />
+
+          <View style={styles.tokenStatCol}>
+            <Text style={styles.tokenStatLabel}>Position</Text>
+            <Text style={styles.tokenStatVal}>
+              #{pos ?? '—'} <Text style={styles.tokenSubInline}>({ahead === 0 ? 'Next' : `${ahead} ahead`})</Text>
+            </Text>
+          </View>
+
+          <View style={styles.tokenStatDivider} />
+
+          <View style={[styles.tokenStatCol, { flex: 1.35 }]}>
+            <Text style={styles.tokenStatLabel}>Countdown</Text>
+            <Text
+              numberOfLines={countdown.expired ? 2 : 1}
+              adjustsFontSizeToFit={!countdown.expired}
+              minimumFontScale={0.85}
+              style={[
+                styles.tokenStatVal,
+                styles.tabularVal,
+                countdown.expired && { color: COLORS.primary, fontSize: 11.5, lineHeight: 15 },
+              ]}
+            >
+              {queuePaused ? 'Paused' : countdown.label}
+            </Text>
+          </View>
+        </View>
+      )}
+    </View>
+  );
+}
+
 export default function AppointmentsPage() {
   const router = useRouter();
   // Guard against double-tap: once pushed, block further pushes until the screen blurs.
@@ -60,6 +175,18 @@ export default function AppointmentsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const [refundReason, setRefundReason] = useState('');
   const [showRefundInput, setShowRefundInput] = useState<string | null>(null);
+  const [nowMs, setNowMs] = useState(() => Date.now());
+
+  useEffect(() => {
+    const id = setInterval(() => setNowMs(Date.now()), 1000);
+    const sub = AppState.addEventListener('change', (state) => {
+      if (state === 'active') setNowMs(Date.now());
+    });
+    return () => {
+      clearInterval(id);
+      sub.remove();
+    };
+  }, []);
 
   // AURASUTRA-REVIEWS:appointments_review_actions
   // Completed appointments carry the caller's own review inline (myReview), so
@@ -111,7 +238,9 @@ export default function AppointmentsPage() {
       const data = await response.json();
       
       if (data.success) {
-        setAppointments(data.appointments || []);
+        const list = data.appointments || [];
+        setAppointments(list);
+        useAppointmentStore.getState().setAppointments(list);
       }
     } catch (err) {
       console.error(err);
@@ -208,27 +337,11 @@ export default function AppointmentsPage() {
    * Prefers a `geo:` intent and falls back to the Google Maps web URL, so this
    * works on devices without a geo handler and needs no native module.
    */
-  const openDirections = useCallback(async (location: { latitude: number; longitude: number; label?: string }) => {
-    const { latitude, longitude, label } = location;
-    const coords = `${latitude},${longitude}`;
-    const geoUrl = `geo:${coords}?q=${coords}${label ? `(${encodeURIComponent(label)})` : ''}`;
-    const webUrl = `https://www.google.com/maps/dir/?api=1&destination=${coords}`;
-
-    try {
-      const canOpen = await Linking.canOpenURL(geoUrl);
-      if (canOpen) {
-        await Linking.openURL(geoUrl);
-      } else {
-        await Linking.openURL(webUrl);
-      }
-    } catch {
-      try {
-        await Linking.openURL(webUrl);
-      } catch {
-        showAlert('Maps Unavailable', 'Could not open maps on this device.');
-      }
-    }
-  }, []);
+  const openDirections = useCallback(async (location: { latitude?: number; longitude?: number; label?: string; address?: string }) => {
+    await openClinicDirections(location, () => {
+      showAlert('Maps Unavailable', 'Could not open maps on this device.');
+    });
+  }, [showAlert]);
 
   if (loading) {
     return (
@@ -247,6 +360,7 @@ const isUpcoming = activeTab === 'upcoming';
     // Only completed consultations are reviewable, matching the server rule in
     // POST /api/patient/reviews.
     const isCompleted = apt.status === 'completed';
+    const queuePaused = Boolean(apt.queuePaused ?? apt.queue_paused);
     const chatArchived = Boolean(apt.chatArchived ?? apt.chat_archived);
     const myReview = apt.myReview || null;
     const myRating = myReview ? Number(myReview.rating) : null;
@@ -256,8 +370,8 @@ const isUpcoming = activeTab === 'upcoming';
     const spec = Array.isArray(apt.doctor?.specialization) ? apt.doctor.specialization.join(', ') : String(apt.doctor?.specialization || 'Specialist');
     const pic = apt.doctor?.user?.profileImageUrl || apt.doctor?.profile_image_url || apt.doctor?.profileImageUrl;
 
-    // In-clinic appointments get a directions link when the doctor pinned a location.
-    const clinicLocation = apt.mode === 'online' ? null : (apt.doctor?.clinicLocation ?? null);
+    // Show directions whenever the doctor has a pinned clinic location or address.
+    const clinicLocation = apt.doctor?.clinicLocation ?? null;
     const clinicAddress = String(apt.doctor?.clinicAddress || '');
 
     return (
@@ -301,6 +415,18 @@ const isUpcoming = activeTab === 'upcoming';
 
         <View style={styles.divider} />
 
+        {queuePaused && apt.mode !== 'offline' && !isCompleted && !isCancelled ? (
+          <View style={styles.queuePausedCard}>
+            <Text style={styles.queuePausedText}>
+              Doctor has paused the queue for today — ETA may change.
+            </Text>
+          </View>
+        ) : null}
+
+        {apt.mode === 'offline' && !isCompleted && !isCancelled ? (
+          <MobileOfflineTokenCard apt={apt} nowMs={nowMs} />
+        ) : null}
+
         {clinicAddress ? (
           <View style={styles.clinicRow}>
             <MapPin size={14} color={COLORS.gray} style={{ marginRight: 6, marginTop: 1 }} />
@@ -308,10 +434,12 @@ const isUpcoming = activeTab === 'upcoming';
           </View>
         ) : null}
 
-        {clinicLocation && isUpcoming ? (
+        {(clinicLocation || clinicAddress) && isUpcoming ? (
           <TouchableOpacity
             style={styles.directionsButton}
-            onPress={() => { void openDirections(clinicLocation); }}
+            onPress={() => {
+              void openDirections(clinicLocation ?? { address: clinicAddress, label: docName });
+            }}
             activeOpacity={0.8}
           >
             <Navigation size={15} color="#FFFFFF" style={{ marginRight: 6 }} />
@@ -543,11 +671,11 @@ const styles = StyleSheet.create({
   
   modeRow: { flexDirection: 'row', alignItems: 'center' },
   modeText: { fontSize: 12, color: COLORS.gray, fontFamily: FONTS.medium, marginLeft: 6 },
-  divider: { height: 1, backgroundColor: COLORS.background, marginVertical: 16 },
+  divider: { height: 1, backgroundColor: COLORS.background, marginVertical: 13 },
 
-  clinicRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: -6, marginBottom: 10 },
+  clinicRow: { flexDirection: 'row', alignItems: 'flex-start', marginTop: 0, marginBottom: 14 },
   clinicAddress: { flex: 1, fontSize: 12, color: COLORS.gray, fontFamily: FONTS.medium, lineHeight: 16 },
-  directionsButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: COLORS.primary, paddingHorizontal: 12, marginBottom: 4, justifyContent: 'center', borderRadius: 8, height: 36 },
+  directionsButton: { flexDirection: 'row', alignItems: 'center', alignSelf: 'flex-start', backgroundColor: COLORS.primary, paddingHorizontal: 12, marginBottom: 12, justifyContent: 'center', borderRadius: 8, height: 36 },
   directionsButtonText: { fontSize: 13, fontFamily: FONTS.semiBold, color: '#FFFFFF' },
   
   actionsRow: { flexDirection: 'row', justifyContent: 'flex-end', gap: 8, flexWrap: 'wrap' },
@@ -596,6 +724,28 @@ const styles = StyleSheet.create({
   cancelBtnText: { color: COLORS.gray, fontFamily: FONTS.semiBold },
   submitBtn: { backgroundColor: COLORS.text, paddingHorizontal: 14, borderRadius: 8, justifyContent: 'center', alignItems: 'center', height: 36 },
   submitBtnText: { color: COLORS.white, fontFamily: FONTS.bold },
+
+  tokenCard: { backgroundColor: '#F0FDF4', borderRadius: 12, paddingVertical: 10, paddingHorizontal: 12, marginTop: 0, marginBottom: 14, borderWidth: 1, borderColor: '#BBF7D0' },
+  tokenCardHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 8 },
+  tokenTitleRow: { flexDirection: 'row', alignItems: 'center', flexShrink: 1, flexWrap: 'wrap', gap: 8 },
+  tokenNumberText: { fontSize: 18, fontFamily: FONTS.bold, color: COLORS.text },
+  turnBadge: { backgroundColor: COLORS.primary, paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  turnBadgeText: { color: '#FFFFFF', fontSize: 10, fontFamily: FONTS.bold },
+  pausedBadge: { backgroundColor: '#FEF3C7', paddingHorizontal: 8, paddingVertical: 2, borderRadius: 999 },
+  pausedBadgeText: { color: '#92400E', fontSize: 10, fontFamily: FONTS.bold },
+  pausedBannerText: { color: '#92400E', fontSize: 11, fontFamily: FONTS.medium, marginBottom: 6 },
+  queuePausedCard: { backgroundColor: '#FFFBEB', borderRadius: 10, paddingHorizontal: 10, paddingVertical: 8, marginBottom: 12, borderWidth: 1, borderColor: '#FDE68A' },
+  queuePausedText: { color: '#92400E', fontSize: 11, fontFamily: FONTS.medium },
+  tokenPendingText: { color: COLORS.gray, fontSize: 12, fontFamily: FONTS.regular },
+  tokenGrid: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingTop: 8, borderTopWidth: 1, borderTopColor: '#DCFCE7' },
+  tokenStatCol: { flex: 1, alignItems: 'flex-start' },
+  tokenStatDivider: { width: 1, height: 24, backgroundColor: '#DCFCE7' },
+  tokenStatLabel: { fontSize: 11, fontFamily: FONTS.medium, color: '#6B7280', textAlign: 'left' },
+  tokenStatVal: { fontSize: 13.5, fontFamily: FONTS.bold, color: COLORS.text, marginTop: 2, textAlign: 'left' },
+  tabularVal: { fontVariant: ['tabular-nums'] },
+  tokenSubInline: { fontSize: 11, fontFamily: FONTS.regular, color: COLORS.gray },
+  manualEtaTag: { fontSize: 10, fontFamily: FONTS.semiBold, color: '#2563EB', marginTop: 1 },
+  tokenPaymentText: { fontSize: 12, fontFamily: FONTS.semiBold, color: COLORS.gray },
 });
 
 

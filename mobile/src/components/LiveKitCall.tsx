@@ -1,7 +1,8 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { Camera, CameraOff, Mic, MicOff, RefreshCw } from 'lucide-react-native';
+import { Camera, CameraOff, Mic, MicOff, PhoneOff, RefreshCw } from 'lucide-react-native';
 import {
+  AudioSession,
   LiveKitRoom,
   VideoTrack,
   isTrackReference,
@@ -40,6 +41,7 @@ type LiveKitCallProps = {
   onDisconnected: () => void;
   onError: (error: Error) => void;
   onRemoteLeft: () => void;
+  onHangUp?: () => void;
 };
 
 export default function LiveKitCall({
@@ -50,8 +52,42 @@ export default function LiveKitCall({
   onDisconnected,
   onError,
   onRemoteLeft,
+  onHangUp,
 }: LiveKitCallProps) {
   const [isFrontCamera, setIsFrontCamera] = useState(true);
+
+  useEffect(() => {
+    let active = true;
+    (async () => {
+      try {
+        await AudioSession.configureAudio({
+          android: {
+            preferredOutputList: ['speaker', 'bluetooth', 'headset', 'earpiece'],
+            audioTypeOptions: {
+              manageAudioFocus: true,
+              audioMode: 'inCommunication',
+              audioFocusMode: 'gain',
+              audioAttributesUsageType: 'voiceCommunication',
+              audioAttributesContentType: 'speech',
+            },
+          },
+          ios: {
+            defaultOutput: 'speaker',
+          },
+        });
+        if (active) {
+          await AudioSession.startAudioSession();
+        }
+      } catch (e) {
+        console.warn('[call] AudioSession setup failed:', e);
+      }
+    })();
+
+    return () => {
+      active = false;
+      void AudioSession.stopAudioSession().catch(() => {});
+    };
+  }, []);
 
   return (
     <LiveKitRoom
@@ -70,7 +106,11 @@ export default function LiveKitCall({
     >
       <CallStage onRemoteLeft={onRemoteLeft} isFrontCamera={isFrontCamera} />
       {footer}
-      <CallControls isFrontCamera={isFrontCamera} onToggleFrontCamera={setIsFrontCamera} />
+      <CallControls
+        isFrontCamera={isFrontCamera}
+        onToggleFrontCamera={setIsFrontCamera}
+        onHangUp={onHangUp}
+      />
     </LiveKitRoom>
   );
 }
@@ -163,11 +203,28 @@ function CallStage({
 function CallControls({
   isFrontCamera,
   onToggleFrontCamera,
+  onHangUp,
 }: {
   isFrontCamera: boolean;
   onToggleFrontCamera: (nextFront: boolean) => void;
+  onHangUp?: () => void;
 }) {
+  const room = useRoomContext();
   const { isMicrophoneEnabled, isCameraEnabled, localParticipant } = useLocalParticipant();
+  const onHangUpRef = useRef(onHangUp);
+  useEffect(() => {
+    onHangUpRef.current = onHangUp;
+  }, [onHangUp]);
+
+  const hangUp = useCallback(async () => {
+    try {
+      await room.disconnect();
+    } catch (e) {
+      console.error('[call] Disconnect failed:', e);
+    } finally {
+      onHangUpRef.current?.();
+    }
+  }, [room]);
 
   const toggleMic = useCallback(() => {
     localParticipant
@@ -227,37 +284,44 @@ function CallControls({
         <RefreshCw size={22} color="#030315" />
         <Text style={styles.controlText}>Flip</Text>
       </TouchableOpacity>
+      {onHangUp ? (
+        <TouchableOpacity onPress={hangUp} style={styles.endCallButton} activeOpacity={0.8}>
+          <PhoneOff size={20} color="#FFFFFF" />
+          <Text style={styles.endCallText}>End</Text>
+        </TouchableOpacity>
+      ) : null}
     </View>
   );
 }
 
 const styles = StyleSheet.create({
-  videoArea: { flex: 1, backgroundColor: '#F8FAFC' },
-  remoteView: { flex: 1, backgroundColor: '#F1F5F9' },
-  emptyRemote: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#F8FAFC' },
-  emptyText: { color: '#64748B', fontSize: 14, fontWeight: '500' },
+  videoArea: { flex: 1, backgroundColor: '#0F172A' },
+  remoteView: { flex: 1, backgroundColor: '#0F172A' },
+  emptyRemote: { flex: 1, justifyContent: 'center', alignItems: 'center', backgroundColor: '#0F172A' },
+  emptyText: { color: '#CBD5E1', fontSize: 14, fontWeight: '500' },
   localView: {
     position: 'absolute',
     right: 16,
     bottom: 16,
     width: 110,
-    height: 150,
-    borderRadius: 14,
+    height: 154,
+    borderRadius: 16,
     overflow: 'hidden',
     borderWidth: 2,
     borderColor: '#FFFFFF',
-    backgroundColor: '#E2E8F0',
+    backgroundColor: '#1E293B',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.12,
+    shadowOpacity: 0.25,
     shadowRadius: 8,
-    elevation: 5,
+    elevation: 6,
   },
   controls: {
     flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 28,
-    paddingVertical: 16,
+    justifyContent: 'space-evenly',
+    alignItems: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
     backgroundColor: '#FFFFFF',
     borderTopWidth: 1,
     borderTopColor: '#E2E8F0',
@@ -290,6 +354,25 @@ const styles = StyleSheet.create({
   },
   controlTextDanger: {
     color: '#EF4444',
+  },
+  endCallButton: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#DC2626',
+    width: 62,
+    height: 58,
+    borderRadius: 29,
+    shadowColor: '#DC2626',
+    shadowOffset: { width: 0, height: 3 },
+    shadowOpacity: 0.24,
+    shadowRadius: 6,
+    elevation: 4,
+  },
+  endCallText: {
+    color: '#FFFFFF',
+    fontSize: 11,
+    marginTop: 4,
+    fontWeight: '700',
   },
 });
 

@@ -6,15 +6,15 @@
 // here are real aggregates only (`avg_rating`/`total_reviews` via
 // DoctorResultCard); unrated doctors render a "NEW" pill, never a
 // synthesised score.
-import React, { useState, useEffect, useLayoutEffect, useCallback, useMemo, useRef } from 'react';
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react';
 import { View, Text, TextInput, TouchableOpacity, ScrollView, StyleSheet, ActivityIndicator, RefreshControl, LayoutAnimation, Platform, UIManager } from 'react-native';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
-import { Search, Mic, Sparkles, SlidersHorizontal, Filter, MapPin } from 'lucide-react-native';
+import { Search, Mic, Sparkles, Filter, MapPin } from 'lucide-react-native';
 import { fetchWithAuth } from '../../lib/fetchWithAuth';
 import { normalizeDoctorList, cleanDoctorList, MIN_SYMPTOM_LENGTH } from '../../lib/doctorList';
 import { getPatientLocation, sortDoctorsByLocation, type PatientCoords } from '../../lib/locationSearch';
 import { useAuthToken } from '../../hooks/stubs';
-import { useRouter, useNavigation, Stack } from 'expo-router';
+import { useRouter, Stack } from 'expo-router';
 import { FONTS } from '../../constants/theme';
 import { DoctorProfileModal } from '../../components/DoctorProfileModal';
 import { DoctorResultCard } from '../../components/DoctorResultCard';
@@ -43,7 +43,6 @@ function getFee(doctor: any): number {
 
 export default function FindDoctorsPage() {
   const router = useRouter();
-  const navigation = useNavigation();
   const scrollViewRef = useRef<ScrollView>(null);
   const insets = useSafeAreaInsets();
   const token = useAuthToken();
@@ -52,6 +51,7 @@ export default function FindDoctorsPage() {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [doctors, setDoctors] = useState<any[]>([]);
+  const [aiDoctors, setAiDoctors] = useState<any[]>([]);
   const [error, setError] = useState('');
 
   const [selectedDoctor, setSelectedDoctor] = useState<any | null>(null);
@@ -168,7 +168,7 @@ export default function FindDoctorsPage() {
         return;
       }
 
-      setDoctors(matches);
+      setAiDoctors(matches);
       setAiCount(matches.length);
       setListSource('ai');
     } catch (err) {
@@ -189,11 +189,11 @@ export default function FindDoctorsPage() {
   );
 
   const filteredDoctors = useMemo(() => {
-    // AI results are already the result set; only the directory gets filtered.
-    const base = listSource === 'ai' ? [...doctors] : doctors.filter((doctor) => {
+    const source = listSource === 'ai' ? aiDoctors : doctors;
+    const base = source.filter((doctor) => {
       if (selectedSpec !== 'all' && !getSpecs(doctor).includes(selectedSpec)) return false;
-      if (selectedCity !== 'all' && String(doctor?.city || '') !== selectedCity) return false;
-      if (searchQuery) {
+      if (selectedCity !== 'all' && String(doctor?.city || '').trim() !== selectedCity) return false;
+      if (listSource !== 'ai' && searchQuery) {
         const query = searchQuery.toLowerCase();
         const nameMatch = String(doctor.user?.name || doctor.name || '').toLowerCase().includes(query);
         const specMatch = getSpecs(doctor).some((s) => s.toLowerCase().includes(query));
@@ -203,7 +203,9 @@ export default function FindDoctorsPage() {
       return true;
     });
 
-    if (sortMode === 'top_rated') {
+    if (sortMode === 'fee_low') {
+      base.sort((a, b) => getFee(a) - getFee(b));
+    } else if (sortMode === 'top_rated' || !isLocationActive) {
       base.sort((a, b) => {
         const ra = getAvgRating(a);
         const rb = getAvgRating(b);
@@ -216,11 +218,9 @@ export default function FindDoctorsPage() {
         const ta = Number(a?.total_reviews ?? a?.totalReviews ?? 0) || 0;
         return tb - ta;
       });
-    } else if (sortMode === 'fee_low') {
-      base.sort((a, b) => getFee(a) - getFee(b));
     }
     return base;
-  }, [doctors, listSource, searchQuery, selectedSpec, selectedCity, sortMode]);
+  }, [doctors, aiDoctors, listSource, searchQuery, selectedSpec, selectedCity, sortMode, isLocationActive]);
 
   const showAllDoctors = useCallback(() => {
     setListSource('all');
@@ -249,35 +249,36 @@ export default function FindDoctorsPage() {
     });
   }, []);
 
-  useLayoutEffect(() => {
-    navigation.setOptions({
-      headerRight: () => (
-        <TouchableOpacity
-          onPress={toggleFilters}
-          activeOpacity={0.7}
-          style={[
-            styles.headerFilterButton,
-            showFilters && styles.headerFilterButtonActive,
-          ]}
-          accessibilityLabel={showFilters ? 'Hide filters' : 'Show filters'}
-        >
-          <Filter
-            size={18}
-            color={showFilters ? '#048256' : '#ffffff'}
-          />
-          {activeFilterCount > 0 && (
-            <View style={styles.headerFilterBadge}>
-              <Text style={styles.headerFilterBadgeText}>{activeFilterCount}</Text>
-            </View>
-          )}
-        </TouchableOpacity>
-      ),
-    });
-  }, [navigation, showFilters, activeFilterCount, toggleFilters]);
-
   return (
     <SafeAreaView style={styles.container} edges={['bottom', 'left', 'right']}>
-      <Stack.Screen options={{ title: 'Find Doctors' }} />
+      <Stack.Screen
+        options={{
+          title: 'Find Doctors',
+          headerRight: () => (
+            <View style={styles.headerFilterWrapper}>
+              <TouchableOpacity
+                onPress={toggleFilters}
+                activeOpacity={0.7}
+                style={[
+                  styles.headerFilterButton,
+                  showFilters && styles.headerFilterButtonActive,
+                ]}
+                accessibilityLabel={showFilters ? 'Hide filters' : 'Show filters'}
+              >
+                <Filter
+                  size={18}
+                  color={showFilters ? '#048256' : '#ffffff'}
+                />
+              </TouchableOpacity>
+              {activeFilterCount > 0 && (
+                <View pointerEvents="none" style={styles.headerFilterBadge}>
+                  <Text style={styles.headerFilterBadgeText}>{activeFilterCount}</Text>
+                </View>
+              )}
+            </View>
+          ),
+        }}
+      />
       <ScrollView 
         ref={scrollViewRef}
         contentContainerStyle={[styles.scrollContent, { paddingBottom: Math.max(120, 96 + insets.bottom) }]}
@@ -298,7 +299,18 @@ export default function FindDoctorsPage() {
         }>
         <View style={styles.searchBar}>
           <View style={styles.searchInputRow}>
-            <Search size={20} color="#6b7280" style={styles.searchInputIcon} />
+            <TouchableOpacity
+              onPress={() => {
+                if (searchQuery.trim().length > 0) {
+                  void runAiSearch(searchQuery);
+                }
+              }}
+              disabled={isAiSearching}
+              hitSlop={{ top: 8, bottom: 8, left: 8, right: 4 }}
+              accessibilityLabel="Search doctors"
+            >
+              <Search size={20} color="#048256" style={styles.searchInputIcon} />
+            </TouchableOpacity>
             <TextInput
               style={styles.searchTextInput}
               placeholder="Search doctor, speciality..."
@@ -485,6 +497,13 @@ const styles = StyleSheet.create({
   retryButtonText: { color: '#fff', fontFamily: FONTS.bold },
   emptyContainer: { padding: 40, alignItems: 'center' },
   emptyText: { color: '#6b7280', fontSize: 14, fontFamily: FONTS.regular },
+  headerFilterWrapper: {
+    width: 44,
+    height: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+    position: 'relative',
+  },
   headerFilterButton: {
     width: 36,
     height: 36,
@@ -493,9 +512,7 @@ const styles = StyleSheet.create({
     borderColor: 'rgba(255,255,255,0.35)',
     alignItems: 'center',
     justifyContent: 'center',
-    marginRight: 4,
     backgroundColor: 'rgba(255,255,255,0.15)',
-    position: 'relative',
   },
   headerFilterButtonActive: {
     borderColor: '#ffffff',
@@ -503,22 +520,25 @@ const styles = StyleSheet.create({
   },
   headerFilterBadge: {
     position: 'absolute',
-    top: -4,
-    right: -4,
-    backgroundColor: '#048256',
-    minWidth: 16,
-    height: 16,
-    borderRadius: 8,
+    top: 1,
+    right: 1,
+    backgroundColor: '#EF4444',
+    minWidth: 18,
+    height: 18,
+    borderRadius: 9,
     borderWidth: 1.5,
-    borderColor: '#ffffff',
+    borderColor: '#FFFFFF',
     alignItems: 'center',
     justifyContent: 'center',
-    paddingHorizontal: 3,
+    paddingHorizontal: 4,
+    zIndex: 2,
   },
   headerFilterBadgeText: {
-    color: '#fff',
-    fontSize: 9,
+    color: '#FFFFFF',
+    fontSize: 10,
+    lineHeight: 12,
     fontFamily: FONTS.bold,
+    textAlign: 'center',
   },
   searchBar: { marginBottom: 20 },
   searchInputRow: { flexDirection: 'row', alignItems: 'center', backgroundColor: '#f3f4f6', borderRadius: 12, paddingHorizontal: 16, height: 52 },
