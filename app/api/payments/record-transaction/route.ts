@@ -3,7 +3,8 @@ import crypto from 'crypto';
 import { verifyClerkUser } from '@/lib/clerk-verify';
 import sql from '@/lib/db';
 import { computePaymentSplit } from '@/lib/paymentPolicy';
-import { notifyOnce, NOTIFICATION_URLS } from '@/lib/shared/notifications/inApp';
+import { notifyOnce, NOTIFICATION_URLS, DOCTOR_PUSH_CHANNEL } from '@/lib/shared/notifications/inApp';
+import { sendEmail } from '@/lib/shared/notifications/email';
 import { recordConsultationWalletEntries } from '@/lib/wallet';
 
 export async function POST(request: NextRequest) {
@@ -33,9 +34,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Missing required payment fields' }, { status: 400 });
     }
 
-    // Get user's UID
+    // Get user's UID & name
     const [userData] = await sql`
-      SELECT uid FROM users WHERE auth_id = ${kindeUser.id}
+      SELECT uid, name FROM users WHERE auth_id = ${kindeUser.id}
     `;
 
     if (!userData) {
@@ -112,6 +113,7 @@ export async function POST(request: NextRequest) {
     const [doctorData] = await sql`
       SELECT
         d.did,
+        d.uid as doctor_uid,
         d.consultation_fee,
         u.name as doctor_name
       FROM doctors d
@@ -213,11 +215,17 @@ export async function POST(request: NextRequest) {
         const doctorName = doctorData.doctor_name
           ? `Dr. ${String(doctorData.doctor_name).replace(/^Dr\.?\s+/i, '')}`
           : 'your doctor';
+        const patientName = userData.name || 'A patient';
+        const usedPromo = Boolean(pricing.promoCodeValid && promoCodeInput && pricing.promoDiscount > 0);
+        const promoSuffix = usedPromo
+          ? ` Promo code ${promoCodeInput} applied (saved INR ${Number(pricing.promoDiscount).toFixed(2)}).`
+          : '';
+
         await notifyOnce({
           uid: userData.uid,
           title: status === 'paid' ? 'Payment Successful' : 'Payment Failed',
           body: status === 'paid'
-            ? `INR ${Number(pricing.totalPayable || 0).toFixed(2)} paid for your consultation with ${doctorName}.`
+            ? `INR ${Number(pricing.totalPayable || 0).toFixed(2)} paid for your consultation with ${doctorName}.${promoSuffix}`
             : `Your payment of INR ${Number(pricing.totalPayable || 0).toFixed(2)} for ${doctorName} could not be completed.`,
           type: 'payment',
           actionUrl: NOTIFICATION_URLS.appointments,
@@ -228,8 +236,45 @@ export async function POST(request: NextRequest) {
             appointment_id: aid,
             aid,
             doctor_name: doctorName,
+            ...(usedPromo ? { promo_code: promoCodeInput, promo_discount: pricing.promoDiscount } : {}),
           },
         });
+
+        if (status === 'paid' && usedPromo) {
+          if (doctorData.doctor_uid) {
+            await notifyOnce({
+              uid: String(doctorData.doctor_uid),
+              title: 'Promo Code Used on Booking',
+              body: `${patientName} used promo code ${promoCodeInput} (-INR ${Number(pricing.promoDiscount).toFixed(2)}). Your consultation fee remains INR ${doctorNetAmount.toFixed(2)}.`,
+              type: 'payment',
+              actionUrl: '/dashboard',
+              eventKey: `promo:${razorpay_payment_id}:doctor`,
+              pushChannelId: DOCTOR_PUSH_CHANNEL,
+              metadata: {
+                appointment_id: aid,
+                aid,
+                promo_code: promoCodeInput,
+                promo_discount: pricing.promoDiscount,
+              },
+            });
+          }
+
+          const adminEmails = (process.env.ADMIN_EMAILS || process.env.ADMIN_ALERT_EMAILS || '')
+            .split(',')
+            .map((e) => e.trim())
+            .filter(Boolean);
+          if (adminEmails.length > 0) {
+            await Promise.allSettled(
+              adminEmails.map((to) =>
+                sendEmail({
+                  to,
+                  subject: `Promo Code ${promoCodeInput} Used — Appointment ${aid.slice(0, 8)}`,
+                  html: `<p><strong>${patientName}</strong> used promo code <strong>${promoCodeInput}</strong> (-₹${Number(pricing.promoDiscount).toFixed(2)}) for an appointment with <strong>${doctorName}</strong>.</p><p>Total Paid: ₹${Number(pricing.totalPayable || 0).toFixed(2)} | Doctor Net: ₹${doctorNetAmount.toFixed(2)}</p>`,
+                })
+              )
+            );
+          }
+        }
       } catch (notifErr) {
         console.error('Payment notification failed:', notifErr);
       }

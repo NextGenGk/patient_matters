@@ -16,7 +16,8 @@ export async function GET() {
         const prescriptions = await sql`
             SELECT
                 p.prescription_id, p.aid, p.pid, p.did, p.diagnosis, p.medicines, p.symptoms,
-                p.instructions, p.ai_suggestions, p.is_active, p.sent_to_patient, p.sent_at, p.created_at, p.updated_at,
+                p.instructions, p.diet_advice, p.follow_up_date, p.follow_up_notes,
+                p.ai_suggestions, p.is_active, p.sent_to_patient, p.sent_at, p.created_at, p.updated_at,
                 d.did AS doc_did, d.specialization AS doc_specialization, d.qualification AS doc_qualification,
                 d.years_of_experience AS doc_years_of_experience, d.bio AS doc_bio,
                 u.name AS doc_name,

@@ -1,24 +1,111 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { auth } from '@clerk/nextjs/server';
 import sql from '@/lib/db';
 import { parseClinicGeo, formatClinicAddress } from '@/lib/clinic-geo';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 
+interface PatientContext {
+    city?: string;
+    state?: string;
+    postal_code?: string;
+    gender?: string;
+    chronic_conditions?: string[];
+    allergies?: string[];
+}
+
+function haversineKm(lat1: number, lng1: number, lat2: number, lng2: number): number {
+    const toRad = (deg: number) => (deg * Math.PI) / 180;
+    const R = 6371;
+    const dLat = toRad(lat2 - lat1);
+    const dLng = toRad(lng2 - lng1);
+    const a =
+        Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+        Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLng / 2) * Math.sin(dLng / 2);
+    return R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+}
+
+function parsePromptConstraints(raw: string): {
+    positiveText: string;
+    negatedTerms: string[];
+    extractedLocation: string;
+} {
+    const negatedTerms: string[] = [];
+    let working = raw;
+
+    // Extract negative clauses like "no fever", "not skin", "without surgery", "avoid panchakarma"
+    const negPattern = /\b(?:no|not|without|avoid|except|excluding|don't want|dont want)\s+([a-zA-Z\s]{2,35}?)(?=(?:,|;|\band\b|\bbut\b|\bin\b|\bnear\b|\bat\b|$))/gi;
+    working = working.replace(negPattern, (_, phrase: string) => {
+        const cleaned = phrase.trim().toLowerCase();
+        if (cleaned) {
+            cleaned.split(/\s+/).forEach((w) => {
+                if (w.length > 2) negatedTerms.push(w);
+            });
+            negatedTerms.push(cleaned);
+        }
+        return ' ';
+    });
+
+    // Extract inline location hints like "in Raipur", "near Pune", "at Mumbai"
+    let extractedLocation = '';
+    const locMatch = working.match(/\b(?:in|near|around|at)\s+([a-zA-Z][a-zA-Z\s]{1,28})$/i);
+    if (locMatch?.[1]) {
+        extractedLocation = locMatch[1].trim();
+    }
+
+    return {
+        positiveText: working.replace(/\s+/g, ' ').trim(),
+        negatedTerms: [...new Set(negatedTerms)],
+        extractedLocation,
+    };
+}
+
 export async function POST(request: NextRequest) {
     try {
         const body = await request.json();
         const symptoms = typeof body.symptoms === 'string' ? body.symptoms : '';
-        const location = typeof body.location === 'string' ? body.location : '';
+        const explicitLocation = typeof body.location === 'string' ? body.location.trim() : '';
+        const lat = typeof body.lat === 'number' && Number.isFinite(body.lat) ? body.lat : null;
+        const lng = typeof body.lng === 'number' && Number.isFinite(body.lng) ? body.lng : null;
+        const clientPatient: PatientContext = body.patientProfile && typeof body.patientProfile === 'object'
+            ? body.patientProfile
+            : {};
 
-        if (symptoms.trim().length < 3 && location.trim().length < 2) {
+        if (symptoms.trim().length < 3 && explicitLocation.length < 2 && (lat == null || lng == null)) {
             return NextResponse.json(
                 { success: false, error: 'Please enter symptoms or a location to search for doctors' },
                 { status: 400 }
             );
         }
 
-        const doctors = await getRealDoctorsWithAI(symptoms, location);
+        let patientCtx: PatientContext = { ...clientPatient };
+        try {
+            const { userId } = await auth();
+            if (userId) {
+                const rows = await sql`
+                    SELECT p.city, p.state, p.postal_code, p.gender, p.chronic_conditions, p.allergies
+                    FROM users u
+                    JOIN patients p ON p.uid = u.uid
+                    WHERE u.clerk_id = ${userId}
+                    LIMIT 1
+                `;
+                if (rows[0]) {
+                    patientCtx = {
+                        city: clientPatient.city || rows[0].city || undefined,
+                        state: clientPatient.state || rows[0].state || undefined,
+                        postal_code: clientPatient.postal_code || rows[0].postal_code || undefined,
+                        gender: clientPatient.gender || rows[0].gender || undefined,
+                        chronic_conditions: clientPatient.chronic_conditions || rows[0].chronic_conditions || undefined,
+                        allergies: clientPatient.allergies || rows[0].allergies || undefined,
+                    };
+                }
+            }
+        } catch {
+            // Public / unauthenticated search on landing page continues without patient DB context
+        }
+
+        const doctors = await getRealDoctorsWithAI(symptoms, explicitLocation, lat, lng, patientCtx);
 
         return NextResponse.json({
             success: true,
@@ -33,16 +120,31 @@ export async function POST(request: NextRequest) {
     }
 }
 
-async function getRealDoctorsWithAI(symptoms: string, location = '') {
+async function getRealDoctorsWithAI(
+    symptoms: string,
+    explicitLocation = '',
+    lat: number | null = null,
+    lng: number | null = null,
+    patientCtx: PatientContext = {}
+) {
     try {
-        const relevantSpecs = symptoms.trim() ? analyzeSymptoms(symptoms) : ['General Ayurveda'];
-        console.log('Relevant specializations:', relevantSpecs, 'Location:', location);
+        const { positiveText, negatedTerms, extractedLocation } = parsePromptConstraints(symptoms);
+        const effectiveSymptomText = positiveText || symptoms;
+        const relevantSpecs = effectiveSymptomText.trim()
+            ? analyzeSymptoms(effectiveSymptomText)
+            : ['General Ayurveda'];
+        const negatedSpecs = negatedTerms.length > 0 ? analyzeSymptoms(negatedTerms.join(' ')) : [];
+
+        const effectiveLocation = explicitLocation
+            || extractedLocation
+            || [patientCtx.city, patientCtx.state].filter(Boolean).join(', ');
 
         const doctors = await sql`
             SELECT
                 d.did, d.uid, d.specialization, d.custom_specializations, d.qualification,
                 d.years_of_experience, d.consultation_fee, d.city, d.state,
                 d.address_line1, d.address_line2, d.postal_code, d.clinic_name,
+                d.bio, d.languages, COALESCE(d.is_verified, false) AS is_verified,
                 u.name,
                 CASE
                     WHEN u.profile_image_url LIKE 'data:%' AND LENGTH(u.profile_image_url) > 2048 THEN NULL
@@ -72,60 +174,125 @@ async function getRealDoctorsWithAI(symptoms: string, location = '') {
                 AND d.city IS NOT NULL AND TRIM(d.city) <> ''
                 AND d.state IS NOT NULL AND TRIM(d.state) <> ''
             ORDER BY COALESCE(rv.live_avg_rating, d.avg_rating, 0) DESC, d.years_of_experience DESC
-            LIMIT 60
+            LIMIT 80
         `;
 
         if (!doctors || doctors.length === 0) {
             return [];
         }
 
-        // Format doctors to match expected structure
-        const formattedDoctors = doctors.map(doc => ({
-            ...doc,
-            consultationFee: doc.consultation_fee,
-            yearsOfExperience: doc.years_of_experience,
-            user: { name: doc.name, profileImageUrl: doc.profile_image_url }
-        }));
-
-        const symptomKeywords = symptoms.toLowerCase().split(' ').filter(w => w.length > 3);
-        const locationTerms = location
+        const symptomKeywords = effectiveSymptomText
+            .toLowerCase()
+            .split(/[\s,]+/)
+            .filter(w => w.length > 3);
+        const locationTerms = effectiveLocation
             .toLowerCase()
             .split(/[\s,]+/)
             .map(t => t.trim())
             .filter(t => t.length >= 2);
+        const patientConditions = (patientCtx.chronic_conditions || [])
+            .map(c => String(c).toLowerCase())
+            .filter(Boolean);
 
-        const locationMatched = locationTerms.length > 0
-            ? formattedDoctors.filter((doctor: any) => {
-                const docLocation = `${doctor.city || ''} ${doctor.state || ''}`.toLowerCase();
-                return locationTerms.some(term => docLocation.includes(term));
-            })
-            : formattedDoctors;
+        const scored = doctors.map((doc: any) => {
+            const doctorSpecs: string[] = Array.isArray(doc.specialization) ? doc.specialization : [];
+            const customSpecs = String(doc.custom_specializations || '').toLowerCase();
+            const bioText = String(doc.bio || '').toLowerCase();
+            const searchableText = `${doctorSpecs.join(' ')} ${customSpecs} ${bioText} ${doc.name || ''} ${doc.clinic_name || ''}`.toLowerCase();
+            const docLocation = `${doc.city || ''} ${doc.state || ''} ${doc.postal_code || ''} ${doc.address_line1 || ''}`.toLowerCase();
 
-        const poolForSymptomMatch = locationMatched.length > 0 ? locationMatched : formattedDoctors;
+            // Negative constraint check: exclude/penalize doctors matching negated terms/specs
+            const hitsNegatedKeyword = negatedTerms.some(term =>
+                doctorSpecs.some(ds => ds.toLowerCase().includes(term)) || customSpecs.includes(term)
+            );
+            const hitsNegatedSpecOnly = negatedSpecs.length > 0
+                && negatedSpecs.some(ns => doctorSpecs.some(ds => ds.toLowerCase().includes(ns.toLowerCase())))
+                && !relevantSpecs.some(rs => doctorSpecs.some(ds => ds.toLowerCase().includes(rs.toLowerCase())));
 
-        const matchedDoctors = symptoms.trim()
-            ? poolForSymptomMatch.filter((doctor: any) => {
-                const doctorSpecs = doctor.specialization || [];
-                const customSpecs = doctor.custom_specializations || '';
-                const bioAndName = `${doctor.bio || ''} ${doctor.name || ''} ${doctor.clinic_name || ''}`.toLowerCase();
+            const specMatchCount = relevantSpecs.filter(spec =>
+                doctorSpecs.some(ds => ds.toLowerCase().includes(spec.toLowerCase()) || spec.toLowerCase().includes(ds.toLowerCase()))
+            ).length;
+            const keywordMatchCount = symptomKeywords.filter(kw => searchableText.includes(kw)).length;
+            const patientCtxMatch = patientConditions.some(cond => searchableText.includes(cond)) ? 6 : 0;
 
-                const specsMatch = relevantSpecs.some(spec =>
-                    doctorSpecs.some((dSpec: string) => dSpec.toLowerCase().includes(spec.toLowerCase()) || spec.toLowerCase().includes(dSpec.toLowerCase()))
-                );
+            // Location & distance scoring
+            const clinicLocation = parseClinicGeo(doc.address_line2);
+            const distanceKm = lat != null && lng != null && clinicLocation
+                ? Math.round(haversineKm(lat, lng, clinicLocation.latitude, clinicLocation.longitude) * 10) / 10
+                : null;
 
-                const customKeywords = customSpecs.toLowerCase().split(',').map((k: string) => k.trim()).filter(Boolean);
-                const keywordsMatch = symptomKeywords.some(symptom =>
-                    customKeywords.some((keyword: string) => keyword.includes(symptom) || symptom.includes(keyword)) ||
-                    bioAndName.includes(symptom)
-                );
+            const cityMatch = patientCtx.city && String(doc.city || '').toLowerCase() === patientCtx.city.toLowerCase() ? 18 : 0;
+            const postalMatch = patientCtx.postal_code && String(doc.postal_code || '') === patientCtx.postal_code ? 10 : 0;
+            const termLocMatch = locationTerms.some(t => docLocation.includes(t)) ? 16 : 0;
+            const distanceBonus = distanceKm != null ? Math.max(0, Math.round(22 - Math.min(distanceKm, 22))) : 0;
 
-                return specsMatch || keywordsMatch;
-            })
-            : poolForSymptomMatch;
+            // Overall doctor profile quality
+            const ratingBonus = doc.avg_rating != null ? Number(doc.avg_rating) * 2.5 : 0;
+            const expBonus = Math.min(10, Number(doc.years_of_experience || 0) * 0.5);
+            const bioBonus = doc.bio ? 3 : 0;
 
-        const doctorsToUse = matchedDoctors.length > 0 ? matchedDoctors : poolForSymptomMatch;
+            const rawScore = 62
+                + (specMatchCount * 8)
+                + (keywordMatchCount * 4)
+                + patientCtxMatch
+                + Math.max(cityMatch + postalMatch, termLocMatch)
+                + distanceBonus
+                + ratingBonus
+                + expBonus
+                + bioBonus
+                - (hitsNegatedKeyword || hitsNegatedSpecOnly ? 60 : 0);
 
-        return mapDoctorsToRecommendations(doctorsToUse, symptoms, relevantSpecs);
+            return {
+                doc,
+                clinicLocation,
+                distanceKm,
+                locationMatched: cityMatch > 0 || termLocMatch > 0 || (distanceKm != null && distanceKm <= 50),
+                excludedByNegative: hitsNegatedKeyword || hitsNegatedSpecOnly,
+                score: Math.max(30, Math.min(99, Math.round(rawScore))),
+            };
+        });
+
+        const nonExcluded = scored.filter(s => !s.excludedByNegative);
+        const pool = nonExcluded.length > 0 ? nonExcluded : scored;
+
+        // Prioritize local matches if explicit location or patient locality matched at least one doctor
+        const localPool = pool.filter(s => s.locationMatched);
+        const finalPool = localPool.length >= 2 ? localPool : pool;
+
+        finalPool.sort((a, b) => {
+            if (b.score !== a.score) return b.score - a.score;
+            if (a.distanceKm != null && b.distanceKm != null) return a.distanceKm - b.distanceKm;
+            return Number(b.doc.avg_rating || 0) - Number(a.doc.avg_rating || 0);
+        });
+
+        return finalPool.slice(0, 8).map(({ doc, clinicLocation, distanceKm, score }) => {
+            const doctorSpecs: string[] = Array.isArray(doc.specialization) ? doc.specialization : [];
+            const primarySpec = doctorSpecs.find((dSpec: string) =>
+                relevantSpecs.some(spec => dSpec.toLowerCase().includes(spec.toLowerCase()) || spec.toLowerCase().includes(dSpec.toLowerCase()))
+            ) || doctorSpecs[0] || 'General Medicine';
+            const clinicAddress = formatClinicAddress(doc);
+
+            return {
+                name: doc.name || ` ${doc.qualification}`,
+                specialization: primarySpec,
+                specializations: doctorSpecs,
+                experience: doc.years_of_experience ?? 0,
+                fee: Number(doc.consultation_fee) || 500,
+                location: [doc.city, doc.state].filter(Boolean).join(', ') || clinicLocation?.label || 'India',
+                clinicLocation,
+                clinicAddress: clinicAddress || null,
+                distance_km: distanceKm,
+                bio: doc.bio || null,
+                languages: Array.isArray(doc.languages) ? doc.languages : [],
+                is_verified: Boolean(doc.is_verified),
+                avgRating: doc.avg_rating != null ? Number(doc.avg_rating) : null,
+                totalReviews: Number(doc.total_reviews ?? 0),
+                matchScore: score,
+                reason: getReasonForRecommendation(primarySpec, effectiveSymptomText, distanceKm, doc.city),
+                did: doc.did,
+                profileImageUrl: doc.profile_image_url || null,
+            };
+        });
     } catch (error) {
         console.error('Database error:', error);
         return [];
@@ -170,43 +337,12 @@ function analyzeSymptoms(symptoms: string): string[] {
     return [...new Set(specializations)];
 }
 
-function mapDoctorsToRecommendations(doctors: any[], symptoms: string, relevantSpecs: string[]) {
-    return doctors.map((doctor) => {
-        const doctorSpecs = doctor.specialization || [];
-        const matchCount = relevantSpecs.filter(spec =>
-            doctorSpecs.some((dSpec: string) => dSpec.toLowerCase().includes(spec.toLowerCase()) || spec.toLowerCase().includes(dSpec.toLowerCase()))
-        ).length;
-        const matchScore = Math.min(98, 85 + (matchCount * 5));
-        const primarySpec = doctorSpecs.find((dSpec: string) =>
-            relevantSpecs.some(spec => dSpec.toLowerCase().includes(spec.toLowerCase()) || spec.toLowerCase().includes(dSpec.toLowerCase()))
-        ) || doctorSpecs[0] || 'General Medicine';
-        const clinicLocation = parseClinicGeo(doctor.address_line2);
-        const clinicAddress = formatClinicAddress(doctor);
-
-        return {
-            name: doctor.user?.name || ` ${doctor.qualification}`,
-            specialization: primarySpec,
-            experience: doctor.yearsOfExperience ?? 0,
-            fee: Number(doctor.consultationFee) || 500,
-            location: [doctor.city, doctor.state].filter(Boolean).join(', ') || clinicLocation?.label || 'India',
-            clinicLocation,
-            clinicAddress: clinicAddress || null,
-            // AURASUTRA-REVIEWS:ai_search_real_rating
-            // Was `rating: 4.5 + (Math.random() * 0.5)` — a fresh random score on
-            // every request, so every AI match displayed 4.5-5.0 whether or not the
-            // doctor had ever been reviewed. Now the real trigger-maintained
-            // aggregate, null until the first review lands.
-            avgRating: doctor.avg_rating != null ? Number(doctor.avg_rating) : null,
-            totalReviews: Number(doctor.total_reviews ?? 0),
-            matchScore: Math.round(matchScore),
-            reason: getReasonForRecommendation(primarySpec, symptoms),
-            did: doctor.did,
-            profileImageUrl: doctor.user?.profileImageUrl || null,
-        };
-    }).sort((a, b) => b.matchScore - a.matchScore).slice(0, 6);
-}
-
-function getReasonForRecommendation(specialization: string, symptoms: string): string {
+function getReasonForRecommendation(
+    specialization: string,
+    _symptoms: string,
+    distanceKm: number | null = null,
+    city?: string | null
+): string {
     const reasons: { [key: string]: string } = {
         'Panchakarma Specialist': 'Panchakarma therapy is highly effective for detoxification, digestive disorders, and chronic pain management',
         'Rasayana (Rejuvenation)': 'Rasayana treatments focus on rejuvenation, stress relief, immunity building, and mental wellness',
@@ -216,5 +352,9 @@ function getReasonForRecommendation(specialization: string, symptoms: string): s
         'Prasuti Tantra (Gynecology & Obstetrics)': 'Focused on women\'s health, reproductive wellness, and pregnancy care through Ayurveda',
         'General Ayurveda': 'Experienced in treating a wide range of conditions with personalized Ayurvedic care',
     };
-    return reasons[specialization] || 'Comprehensive Ayurvedic treatment with proven expertise in patient care';
+    const base = reasons[specialization] || 'Comprehensive Ayurvedic treatment with proven expertise in patient care';
+    if (distanceKm != null) {
+        return `${base} (${distanceKm} km away${city ? ` in ${city}` : ''})`;
+    }
+    return city ? `${base} (Located in ${city})` : base;
 }

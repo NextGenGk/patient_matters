@@ -6,7 +6,7 @@ import { User, Camera, ChevronRight, X, Globe, Check, LogOut, Info, Lock, FileTe
 import { Stack, useRouter } from 'expo-router';
 import { fetchWithAuth } from '../../lib/fetchWithAuth';
 import { registerPushNotifications, unregisterPushNotifications } from '../../lib/pushNotifications';
-import { useAuthToken, usePatientIdentity } from '../../hooks/stubs';
+import { useAuthToken, usePatientIdentity, invalidatePatientIdentityCache } from '../../hooks/stubs';
 import { TranslatedText } from '../../components/TranslatedText';
 import { useLanguage } from '../../lib/LanguageContext';
 import * as ImagePicker from 'expo-image-picker';
@@ -205,6 +205,7 @@ export default function ProfilePage() {
       const response = await fetchWithAuth('/api/patient/profile', token, { method: 'PATCH', body: JSON.stringify({ uid: internalUid, user: sanitizedUser, patient: sanitizedPatient }) });
       const data = await response.json();
       if (data.success) {
+        invalidatePatientIdentityCache();
         // The patient row is now guaranteed to exist, so retry a token
         // registration that may have failed during sign-in/onboarding.
         await registerPushNotifications(getToken);

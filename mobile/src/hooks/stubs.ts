@@ -60,6 +60,35 @@ const IDENTITY_CACHE_TTL_MS = 120_000;
 let cachedIdentity: { clerkId: string; data: any; expiresAt: number } | null = null;
 let inflightIdentity: { clerkId: string; promise: Promise<any> } | null = null;
 
+export function invalidatePatientIdentityCache() {
+  cachedIdentity = null;
+  inflightIdentity = null;
+}
+
+function computePatientCompleteness(userObj: any, patientObj: any): { pct: number; isComplete: boolean } {
+  const has = (v: any) => {
+    if (Array.isArray(v)) return v.length > 0;
+    if (typeof v === 'string') return v.trim().length > 0;
+    return v !== null && v !== undefined;
+  };
+
+  const checks = [
+    has(userObj?.name),
+    has(userObj?.phone),
+    has(patientObj?.date_of_birth),
+    has(patientObj?.gender),
+    has(patientObj?.blood_group),
+    has(patientObj?.city),
+    has(patientObj?.state),
+    has(patientObj?.postal_code),
+    has(patientObj?.emergency_contact_name),
+    has(patientObj?.emergency_contact_phone),
+  ];
+  const filled = checks.filter(Boolean).length;
+  const pct = Math.round((filled / checks.length) * 100);
+  return { pct, isComplete: filled === checks.length };
+}
+
 export function usePatientIdentity(token: any) {
   const { user } = useUser();
   const { signOut } = useAuth();
@@ -135,6 +164,7 @@ export function usePatientIdentity(token: any) {
           const profile = profileRes.ok ? await profileRes.json() : null;
           const dbName = profile?.user?.name;
           const dbImage = profile?.user?.profile_image_url || profile?.user?.profileImageUrl;
+          const { pct, isComplete } = computePatientCompleteness(profile?.user, profile?.patient);
           return {
             ...baseData,
             name: dbName || baseData.name,
@@ -142,6 +172,10 @@ export function usePatientIdentity(token: any) {
             profile_image_url: dbImage || baseData.profileImageUrl,
             uid: body.uid,
             pid: body.pid || body.uid,
+            profileCompletionPct: pct,
+            profileComplete: isComplete,
+            patientCity: profile?.patient?.city || '',
+            patientState: profile?.patient?.state || '',
           };
         } catch {
           return { ...baseData, uid: body.uid, pid: body.pid || body.uid };

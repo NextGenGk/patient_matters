@@ -53,6 +53,9 @@ export default function BookAppointmentPage() {
   const [paymentMethod, setPaymentMethod] = useState<'online' | 'cash'>('online');
   const [complaint, setComplaint] = useState('');
   const [promoCode, setPromoCode] = useState('');
+  const [promoApplied, setPromoApplied] = useState<{ code: string; promoDiscount: number; totalPayable: number } | null>(null);
+  const [promoError, setPromoError] = useState('');
+  const [validatingPromo, setValidatingPromo] = useState(false);
   const [agreeTerms, setAgreeTerms] = useState(false);
   
   const [showDatePicker, setShowDatePicker] = useState(false);
@@ -66,6 +69,41 @@ export default function BookAppointmentPage() {
   const [loading, setLoading] = useState(false);
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentHtml, setPaymentHtml] = useState('');
+
+  const applyPromoCode = async () => {
+    const clean = promoCode.trim().toUpperCase();
+    if (!clean) {
+      setPromoApplied(null);
+      setPromoError('Enter a promo code first.');
+      return;
+    }
+    setValidatingPromo(true);
+    setPromoError('');
+    try {
+      const feeNum = parseFloat(doctor?.fee || '0') || 0;
+      const res = await fetchWithAuth(
+        `/api/coupons/validate?code=${encodeURIComponent(clean)}&doctorFee=${encodeURIComponent(String(feeNum))}`,
+        token,
+      );
+      const data = await res.json().catch(() => null);
+      if (data?.valid) {
+        setPromoCode(data.code || clean);
+        setPromoApplied({
+          code: data.code || clean,
+          promoDiscount: Number(data.promoDiscount || 0),
+          totalPayable: Number(data.totalPayable ?? feeNum + platformFee),
+        });
+      } else {
+        setPromoApplied(null);
+        setPromoError(data?.error || 'Invalid promo code.');
+      }
+    } catch {
+      setPromoApplied(null);
+      setPromoError('Could not validate promo code.');
+    } finally {
+      setValidatingPromo(false);
+    }
+  };
 
   const symptomsList = ['I have a fever', 'I have a headache', 'I have a sore throat', 'I feel dizzy'];
   
@@ -228,7 +266,26 @@ if (did) {
       const apptData = await apptRes.json().catch(() => ({}));
       if (!apptRes.ok || !apptData.appointment) {
         console.error('Create appointment error response:', apptData);
-        showAlert('Booking Error', apptData.error || 'Payment succeeded but appointment creation failed. Please contact support.');
+        try {
+          await fetchWithAuth('/api/refunds/initiate-auto', token, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              razorpay_payment_id: data.razorpay_payment_id,
+              razorpay_order_id: data.razorpay_order_id,
+              amount: Number(order?.order?.amount || 0) > 0
+                ? Number(order.order.amount) / 100
+                : parseFloat(doctor?.fee || '0') + platformFee,
+              reason: apptData?.error || 'Appointment creation failed after payment',
+            }),
+          });
+          showAlert(
+            'Booking Failed — Refund Initiated',
+            'Your payment succeeded but the appointment could not be created. An automatic refund request has been submitted.',
+          );
+        } catch {
+          showAlert('Booking Error', apptData.error || 'Payment succeeded but appointment creation failed. Please contact support.');
+        }
         return;
       }
 
@@ -555,13 +612,46 @@ if (did) {
           {!(mode === 'clinic' && paymentMethod === 'cash') && (
             <>
               <Text style={styles.promoLabel}>PROMO CODE</Text>
-              <TextInput
-                style={styles.promoInput}
-                placeholder="ENTER PROMO CODE"
-                placeholderTextColor={COLORS.gray}
-                value={promoCode}
-                onChangeText={setPromoCode}
-              />
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: promoError || promoApplied ? 6 : 12 }}>
+                <TextInput
+                  style={[styles.promoInput, { flex: 1, marginBottom: 0 }]}
+                  placeholder="ENTER PROMO CODE"
+                  placeholderTextColor={COLORS.gray}
+                  autoCapitalize="characters"
+                  autoCorrect={false}
+                  value={promoCode}
+                  onChangeText={(text) => {
+                    setPromoCode(text.toUpperCase().replace(/\s+/g, ''));
+                    if (promoApplied) setPromoApplied(null);
+                    if (promoError) setPromoError('');
+                  }}
+                />
+                <TouchableOpacity
+                  onPress={applyPromoCode}
+                  disabled={validatingPromo || !promoCode.trim()}
+                  style={{
+                    backgroundColor: promoApplied ? '#065F46' : COLORS.primary,
+                    paddingHorizontal: 14,
+                    paddingVertical: 11,
+                    borderRadius: 10,
+                    opacity: validatingPromo || !promoCode.trim() ? 0.6 : 1,
+                  }}
+                >
+                  <Text style={{ color: '#FFFFFF', fontSize: 12, fontFamily: FONTS.bold }}>
+                    {validatingPromo ? '...' : promoApplied ? 'Applied' : 'Apply'}
+                  </Text>
+                </TouchableOpacity>
+              </View>
+              {!!promoError && (
+                <Text style={{ color: '#DC2626', fontSize: 12, marginBottom: 10, fontFamily: FONTS.medium }}>
+                  {promoError}
+                </Text>
+              )}
+              {promoApplied && (
+                <Text style={{ color: '#048256', fontSize: 12, marginBottom: 10, fontFamily: FONTS.semiBold }}>
+                  {promoApplied.code} applied — you save {'\u20B9'}{promoApplied.promoDiscount.toFixed(2)}!
+                </Text>
+              )}
             </>
           )}
           
@@ -576,6 +666,17 @@ if (did) {
               <Text style={styles.paymentRowValue}>{'\u20B9'}{platformFee.toFixed(2)}</Text>
             </View>
           )}
+
+          {!(mode === 'clinic' && paymentMethod === 'cash') && promoApplied && promoApplied.promoDiscount > 0 && (
+            <View style={[styles.paymentRow, { marginTop: 12 }]}>
+              <Text style={[styles.paymentRowLabel, { color: '#048256' }]}>
+                Promo Discount ({promoApplied.code})
+              </Text>
+              <Text style={[styles.paymentRowValue, { color: '#048256' }]}>
+                - {'\u20B9'}{promoApplied.promoDiscount.toFixed(2)}
+              </Text>
+            </View>
+          )}
           
           <View style={styles.divider} />
           
@@ -585,8 +686,11 @@ if (did) {
             </Text>
             <Text style={styles.paymentTotalValue}>
               {'\u20B9'}{(
-                parseFloat(doctor?.fee || '0') +
-                (mode === 'clinic' && paymentMethod === 'cash' ? 0 : platformFee)
+                mode === 'clinic' && paymentMethod === 'cash'
+                  ? parseFloat(doctor?.fee || '0')
+                  : promoApplied
+                    ? promoApplied.totalPayable
+                    : parseFloat(doctor?.fee || '0') + platformFee
               ).toFixed(2)}
             </Text>
           </View>

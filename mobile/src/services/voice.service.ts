@@ -44,7 +44,11 @@ async function buildAudioForm(uri: string): Promise<FormData> {
   return form;
 }
 
-async function searchDoctors(transcript: string, token: TokenSource): Promise<VoiceSearchResult> {
+async function searchDoctors(
+  transcript: string,
+  token: TokenSource,
+  context?: { location?: string; lat?: number; lng?: number }
+): Promise<VoiceSearchResult> {
   const symptoms = transcript.trim();
 
   if (symptoms.length < MIN_SYMPTOM_LENGTH) {
@@ -53,7 +57,13 @@ async function searchDoctors(transcript: string, token: TokenSource): Promise<Vo
 
   const response = await fetchWithAuth('/api/ai-doctor-search', token, {
     method: 'POST',
-    body: JSON.stringify({ symptoms }),
+    body: JSON.stringify({
+      symptoms,
+      ...(context?.location ? { location: context.location } : {}),
+      ...(typeof context?.lat === 'number' && typeof context?.lng === 'number'
+        ? { lat: context.lat, lng: context.lng }
+        : {}),
+    }),
   });
 
   const data = await response.json().catch(() => null);

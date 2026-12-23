@@ -6,6 +6,7 @@ import { useRouter } from 'expo-router';
 import { DoctorProfileModal } from '../../components/DoctorProfileModal';
 import { DoctorResultCard } from '../../components/DoctorResultCard';
 import { AppointmentBanner } from '../../components/AppointmentBanner';
+import { ProfileCompletionPrompt } from '../../components/ProfileCompletionPrompt';
 import { HealthHeaderPattern } from '../../components/HealthHeaderPattern';
 import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context';
 import { fetchWithAuth } from '../../lib/fetchWithAuth';
@@ -189,8 +190,11 @@ export default function Dashboard() {
           }
         }
 
-        if (docData?.success && docData?.doctors) {
-          setDoctors(cleanDoctorList(docData.doctors).sort(sortByRatingDesc));
+        if (docRes) {
+          const docData = await docRes.json().catch(() => null);
+          if (docData?.success && docData?.doctors) {
+            setDoctors(cleanDoctorList(docData.doctors).sort(sortByRatingDesc));
+          }
         }
 
         if (adherenceRes) {
@@ -508,6 +512,14 @@ export default function Dashboard() {
             </View>
           </TouchableOpacity>
         )}
+
+        {/* Profile Completion Banner & One-Time Popup (zero polling, zero extra API call) */}
+        <ProfileCompletionPrompt
+          uid={uid}
+          profileComplete={identity?.profileComplete}
+          profileCompletionPct={identity?.profileCompletionPct}
+          onCompleteProfile={() => router.push('/profile')}
+        />
 
         {/* Quick Links */}
         <View style={styles.section}>

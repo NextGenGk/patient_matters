@@ -43,7 +43,6 @@ function getFee(doctor: any): number {
 
 export default function FindDoctorsPage() {
   const router = useRouter();
-  const navigation = useNavigation();
   const scrollViewRef = useRef<React.ComponentRef<typeof ScrollView>>(null);
   const insets = useSafeAreaInsets();
   const token = useAuthToken();
@@ -149,7 +148,11 @@ export default function FindDoctorsPage() {
     try {
       const response = await fetchWithAuth('/api/ai-doctor-search', token, {
         method: 'POST',
-        body: JSON.stringify({ symptoms }),
+        body: JSON.stringify({
+          symptoms,
+          ...(selectedCity !== 'all' ? { location: selectedCity } : {}),
+          ...(locationCoords ? { lat: locationCoords.latitude, lng: locationCoords.longitude } : {}),
+        }),
       });
 
       const data = await response.json().catch(() => null);

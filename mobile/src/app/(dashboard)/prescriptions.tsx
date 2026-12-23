@@ -213,7 +213,9 @@ export default function PrescriptionsPage() {
                       <Text style={styles.medicineInstructions}>
                         {[med.dosage, med.frequency, med.duration].filter(Boolean).join(' • ')}
                       </Text>
-                      {!!med.notes && <Text style={styles.medicineNotes}>Note: {med.notes}</Text>}
+                      {!!med.notes && (
+                        <MarkdownText style={styles.medicineNotes}>{`Note: ${med.notes}`}</MarkdownText>
+                      )}
                     </View>
                   </View>
                 ))}
@@ -225,6 +227,18 @@ export default function PrescriptionsPage() {
                   <MarkdownText style={styles.instructionsText}>
                     {String(prescription.instructions).replace(
                       /^\s*(?:#{1,4}\s*)?(?:\*\*|__)?\s*general\s+instructions\s*:?\s*(?:\*\*|__)?\s*:?\s*\n*/i,
+                      '',
+                    ).trim()}
+                  </MarkdownText>
+                </View>
+              )}
+
+              {prescription.diet_advice && (
+                <View style={styles.instructionsSection}>
+                  <Text style={styles.sectionTitle}>Diet Advice</Text>
+                  <MarkdownText style={styles.instructionsText}>
+                    {String(prescription.diet_advice).replace(
+                      /^\s*(?:#{1,4}\s*)?(?:\*\*|__)?\s*diet(?:ary)?\s*(?:advice|recommendations)\s*:?\s*(?:\*\*|__)?\s*:?\s*\n*/i,
                       '',
                     ).trim()}
                   </MarkdownText>

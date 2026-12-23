@@ -145,7 +145,10 @@ export default function DoctorsPage() {
     try {
       const response = await fetchWithAuth('/api/ai-doctor-search', token, {
         method: 'POST',
-        body: JSON.stringify({ symptoms }),
+        body: JSON.stringify({
+          symptoms,
+          ...(locationCoords ? { lat: locationCoords.latitude, lng: locationCoords.longitude } : {}),
+        }),
       });
 
       const data = await response.json().catch(() => null);
