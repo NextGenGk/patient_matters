@@ -241,7 +241,7 @@ export async function POST(
       const senderImage = senderRole === 'doctor' ? appointment.doctor_image : appointment.patient_image;
 
       if (recipientUid && newMessage?.message_id) {
-        void notifyOnce({
+        await notifyOnce({
           uid: recipientUid,
           title: `New Message from ${senderName}`,
           body: content ? content.slice(0, 140) : 'Sent an attachment',

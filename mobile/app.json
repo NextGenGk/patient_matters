@@ -32,7 +32,7 @@
       "adaptiveIcon": {
         "backgroundColor": "#08A45C",
         "foregroundImage": "./assets/images/android-icon-foreground.png",
-        "monochromeImage": "./assets/images/notification-icon.png"
+        "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "predictiveBackGestureEnabled": false,
       "package": "com.anonymous.aurasutrapatient",

@@ -178,7 +178,7 @@ export default function Dashboard() {
 
         const [statRes, docRes, adherenceRes] = await Promise.all([
           fetchWithAuth('/api/patient/dashboard', resolvedToken).catch(() => null),
-          fetchWithAuth('/api/doctors/find-all?limit=3', resolvedToken).catch(() => null),
+          fetchWithAuth('/api/doctors/find-all?limit=50', resolvedToken).catch(() => null),
           fetchWithAuth(`/api/patient/adherence/stats?client_date=${clientDate}&client_time=${clientTime}`, resolvedToken).catch(() => null),
         ]);
 
@@ -189,8 +189,11 @@ export default function Dashboard() {
           }
         }
 
-        if (docData?.success && docData?.doctors) {
-          setDoctors(cleanDoctorList(docData.doctors).sort(sortByRatingDesc));
+        if (docRes) {
+          const docData = await docRes.json().catch(() => null);
+          if (docData?.success && docData?.doctors) {
+            setDoctors(cleanDoctorList(docData.doctors).sort(sortByRatingDesc));
+          }
         }
 
         if (adherenceRes) {
