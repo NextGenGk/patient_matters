@@ -1,5 +1,6 @@
 {
   "compilerOptions": {
+    "baseUrl": ".",
     "target": "ES2020",
     "lib": [
       "dom",
@@ -53,6 +54,5 @@
     "node_modules",
     "scripts",
     "mobile"
-  ],
-  "extends": "expo/tsconfig.base"
+  ]
 }
