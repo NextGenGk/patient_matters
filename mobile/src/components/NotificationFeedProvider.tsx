@@ -9,6 +9,7 @@ import React, {
 } from 'react';
 import { AppState } from 'react-native';
 import { API_BASE_URL, fetchWithAuth } from '../lib/fetchWithAuth';
+import { subscribeToPushReceived } from '../lib/pushNotifications';
 import { useAuthToken } from '../hooks/stubs';
 
 let expoFetch: typeof fetch = globalThis.fetch as typeof fetch;
@@ -121,6 +122,12 @@ export function NotificationFeedProvider({ children }: { children: ReactNode }) 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     void refresh();
+  }, [refresh]);
+
+  useEffect(() => {
+    return subscribeToPushReceived(() => {
+      void refresh(true);
+    });
   }, [refresh]);
 
   useEffect(() => {

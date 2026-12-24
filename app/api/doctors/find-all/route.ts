@@ -52,7 +52,7 @@ export async function GET(request: NextRequest) {
                 AND COALESCE(u.is_active, true) = true
                 AND u.role = 'doctor'
                 AND u.name IS NOT NULL AND TRIM(u.name) <> ''
-            ORDER BY d.created_at DESC
+            ORDER BY COALESCE(d.avg_rating, 0) DESC, COALESCE(d.total_reviews, 0) DESC, d.created_at DESC
             LIMIT ${hasLocation ? 150 : limit}
         `;
 

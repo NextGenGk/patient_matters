@@ -92,6 +92,9 @@ async function registerExpoToken(
 ): Promise<void> {
   const notifications = Notifications;
   if (!notifications || !Device.isDevice) return;
+
+  ensureForegroundHandler(notifications);
+
   if (Platform.OS === 'android' && isExpoGo) return;
 
   // Expo Go on Android cannot issue remote push tokens (removed in SDK 53).
@@ -122,6 +125,15 @@ export async function registerPushNotifications(
     // Expo Go on Android cannot issue remote push tokens; this is expected there.
     console.warn('[pushNotifications] registration skipped', error);
   }
+}
+
+export function subscribeToPushReceived(onReceived: () => void): () => void {
+  const notifications = Notifications;
+  if (!notifications) return () => {};
+  const subscription = notifications.addNotificationReceivedListener(() => {
+    onReceived();
+  });
+  return () => subscription.remove();
 }
 
 export function subscribeToPushTokenChanges(

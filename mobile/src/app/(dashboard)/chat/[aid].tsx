@@ -749,20 +749,27 @@ export default function AppointmentChatScreen() {
                         }}
                         activeOpacity={0.7}
                       >
-                        <Video size={20} color={COLORS.primary} />
-                      </View>
-                      <View style={{ flex: 1 }}>
-                        <Text style={styles.rapidoOptionTitle}>
-                          {Boolean(aid && session?.aid === aid && session?.status === 'active')
-                            ? 'Rejoin Video Call'
-                            : 'Call Doctor'}
-                        </Text>
-                        <Text style={styles.rapidoOptionSubtitle}>
-                          Start instant video/audio consultation with doctor
-                        </Text>
-                      </View>
-                      <ChevronRight size={18} color="#94A3B8" />
-                    </TouchableOpacity>
+                        <View
+                          style={[
+                            styles.rapidoOptionIconCircle,
+                            { backgroundColor: COLORS.primaryLight },
+                          ]}
+                        >
+                          <Video size={20} color={COLORS.primary} />
+                        </View>
+                        <View style={{ flex: 1 }}>
+                          <Text style={styles.rapidoOptionTitle}>
+                            {Boolean(aid && session?.aid === aid && session?.status === 'active')
+                              ? 'Rejoin Video Call'
+                              : 'Call Doctor'}
+                          </Text>
+                          <Text style={styles.rapidoOptionSubtitle}>
+                            Start instant video/audio consultation with doctor
+                          </Text>
+                        </View>
+                        <ChevronRight size={18} color="#94A3B8" />
+                      </TouchableOpacity>
+                    ) : null}
 
                     {/* Option 2: Change Consultation */}
                     <TouchableOpacity
